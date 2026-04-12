@@ -27,14 +27,24 @@ class Graph(unittest.TestCase):
                 for removed in closure - {node}:
                     remaining = set(seeds) - {removed}
                     for _ in nodes:
-                        remaining.update(v for u in remaining.copy() for v in graph[u] if v != removed)
+                        remaining.update(
+                            v for u in remaining.copy() for v in graph[u] if v != removed
+                        )
                     self.assertEqual(removed in ancestors, node not in remaining)
             scores = distribution(graph)
             self.assertAlmostEqual(sum(scores.values()), 1)
             vector = [1 / n] * n
             for _ in range(32):
-                vector = [sum(vector[i] * (0.15 / n + 0.85 * (
-                    int(v in graph[u]) / len(graph[u]) if graph[u] else 1 / n
-                )) for i, u in enumerate(nodes)) for v in nodes]
+                vector = [
+                    sum(
+                        vector[i]
+                        * (
+                            0.15 / n
+                            + 0.85 * (int(v in graph[u]) / len(graph[u]) if graph[u] else 1 / n)
+                        )
+                        for i, u in enumerate(nodes)
+                    )
+                    for v in nodes
+                ]
             for u, value in zip(nodes, vector):
                 self.assertAlmostEqual(scores[u], value, places=10)

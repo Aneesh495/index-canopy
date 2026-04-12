@@ -22,8 +22,10 @@ class Budget:
         self.meters = {site: Meter() for site in policy.origins}
 
     def remaining(self):
-        return min(self.policy.duration - (monotonic() - self.started),
-                   (self.policy.end - now()).total_seconds())
+        return min(
+            self.policy.duration - (monotonic() - self.started),
+            (self.policy.end - now()).total_seconds(),
+        )
 
     def reserve(self, site, retry=False):
         meter = self.meters[site]

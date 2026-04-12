@@ -1,4 +1,5 @@
 """Admission, per-attempt trace and in-memory conditional representations."""
+
 from .budget import Budget
 from .errors import AuditError
 from .http import MAX_BODY, Response, fetch
@@ -51,8 +52,17 @@ class Session:
             try:
                 result = self.transport(url, timeout, limit, validators)
             except AuditError as exc:
-                self._event(url, kind, action="sent", line=line, status=None, size=0,
-                            error=exc.code, attempt=attempt, conditional=bool(validators))
+                self._event(
+                    url,
+                    kind,
+                    action="sent",
+                    line=line,
+                    status=None,
+                    size=0,
+                    error=exc.code,
+                    attempt=attempt,
+                    conditional=bool(validators),
+                )
                 if exc.code == "network" and attempt < self.policy.retries:
                     continue
                 return None
@@ -67,15 +77,33 @@ class Session:
                     error = "unexpected-304"
                 else:
                     meter.cache_hits += 1
-                    result = Response(previous.status, previous.headers | result.headers, previous.body)
-            self._event(url, kind, action="sent", line=line, status=status, size=size,
-                        error=error, attempt=attempt, conditional=bool(validators),
-                        sha256=digest(result.body))
+                    result = Response(
+                        previous.status, previous.headers | result.headers, previous.body
+                    )
+            self._event(
+                url,
+                kind,
+                action="sent",
+                line=line,
+                status=status,
+                size=size,
+                error=error,
+                attempt=attempt,
+                conditional=bool(validators),
+                sha256=digest(result.body),
+            )
             if error:
                 return None
-            if status in (502, 503, 504) and attempt < self.policy.retries and "retry-after" not in result.headers:
+            if (
+                status in (502, 503, 504)
+                and attempt < self.policy.retries
+                and "retry-after" not in result.headers
+            ):
                 continue
-            if result.status == 200 and "no-store" not in result.headers.get("cache-control", "").lower():
+            if (
+                result.status == 200
+                and "no-store" not in result.headers.get("cache-control", "").lower()
+            ):
                 self.cache[url] = result
             else:
                 self.cache.pop(url, None)
@@ -110,5 +138,9 @@ class Session:
                     status = exc.code
             break
         self.rules[site] = rules
-        self.robots[site] = {"status": status, "group": rules.agent, "trace": list(range(start, len(self.trace))),
-                             "lines": [r.line for r in rules.entries]}
+        self.robots[site] = {
+            "status": status,
+            "group": rules.agent,
+            "trace": list(range(start, len(self.trace))),
+            "lines": [r.line for r in rules.entries],
+        }

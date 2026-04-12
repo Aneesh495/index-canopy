@@ -1,4 +1,5 @@
 """Replay captured representations in a fresh, network-isolated browser context."""
+
 from collections import Counter
 from playwright.sync_api import sync_playwright, Error
 from .errors import AuditError
@@ -25,7 +26,8 @@ class Renderer:
             self.playwright = sync_playwright().start()
             self.browser = self.playwright.chromium.launch(
                 proxy={"server": "http://127.0.0.1:1", "bypass": "<-loopback>"},
-                args=["--disable-background-networking"], timeout=15000
+                args=["--disable-background-networking"],
+                timeout=15000,
             )
         except Error as exc:
             if hasattr(self, "playwright"):
@@ -48,29 +50,42 @@ class Renderer:
                 assets[src] = result
         if session.budget.remaining() <= 0:
             raise AuditError("time-limit")
-        context = self.browser.new_context(service_workers="block", viewport={"width": 390, "height": 844})
+        context = self.browser.new_context(
+            service_workers="block", viewport={"width": 390, "height": 844}
+        )
         counts = Counter()
         try:
+
             def route(request):
                 req = request.request
                 try:
                     key = normalize(req.url)
                 except AuditError:
                     key = ""
-                if req.method != "GET" or key not in assets or req.resource_type not in ("document", "script"):
+                if (
+                    req.method != "GET"
+                    or key not in assets
+                    or req.resource_type not in ("document", "script")
+                ):
                     counts["blocked_resources"] += 1
                     request.abort()
                     return
                 item = assets[key]
-                headers = {k: v for k, v in item.headers.items()
-                           if k in ("content-type", "content-security-policy", "x-content-type-options")}
+                headers = {
+                    k: v
+                    for k, v in item.headers.items()
+                    if k in ("content-type", "content-security-policy", "x-content-type-options")
+                }
                 request.fulfill(status=200, headers=headers, body=item.body)
 
             context.route("**/*", route)
             context.route_web_socket("**/*", lambda ws: ws.close())
             page = context.new_page()
             page.on("pageerror", lambda _: counts.update(["script_errors"]))
-            page.on("console", lambda m: counts.update(["console_errors"]) if m.type == "error" else None)
+            page.on(
+                "console",
+                lambda m: counts.update(["console_errors"]) if m.type == "error" else None,
+            )
             page.add_init_script("""window.__canopyShift = 0;
                 new PerformanceObserver(list => {
                     for (const e of list.getEntries()) if (!e.hadRecentInput) window.__canopyShift += e.value;

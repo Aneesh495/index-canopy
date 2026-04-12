@@ -1,4 +1,5 @@
 """RFC 9309 groups and octet matching with bounded wildcard evaluation."""
+
 from dataclasses import dataclass
 import re
 
@@ -28,7 +29,7 @@ class Rule:
             tail = rest.pop()
             if not path.endswith(tail):
                 return False
-            path = path[:len(path) - len(tail)]
+            path = path[: len(path) - len(tail)]
             if offset > len(path):
                 return False
         for part in rest:

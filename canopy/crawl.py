@@ -13,13 +13,16 @@ from .urls import normalize, public
 def last_modified(headers):
     try:
         return parsedate_to_datetime(headers["last-modified"]).astimezone(timezone.utc).isoformat()
-    except (ValueError, KeyError, OverflowError):
+    except ValueError, KeyError, OverflowError:
         return None
 
 
 def export_view(view):
-    return {**view, "edges": {k: [public(v) for v in vs] for k, vs in view["edges"].items()},
-            "scripts": [public(v) for v in view["scripts"]]}
+    return {
+        **view,
+        "edges": {k: [public(v) for v in vs] for k, vs in view["edges"].items()},
+        "scripts": [public(v) for v in view["scripts"]],
+    }
 
 
 class Crawl:
@@ -51,12 +54,15 @@ class Crawl:
                 dest = normalize(result.headers["location"], url)
                 page["redirect"] = public(dest)
                 self.offer(dest, depth, redirects + 1)
-            except (KeyError, AuditError):
+            except KeyError, AuditError:
                 page["error"] = "invalid-redirect"
             return
         if result.status != 200:
             return
-        if result.headers.get("content-type", "").split(";")[0].lower() not in ("text/html", "application/xhtml+xml"):
+        if result.headers.get("content-type", "").split(";")[0].lower() not in (
+            "text/html",
+            "application/xhtml+xml",
+        ):
             page["error"] = "non-html"
             return
         try:
@@ -97,12 +103,27 @@ class Crawl:
             self.offer(url, 0)
         while self.frontier:
             self.visit(*self.frontier.pop())
-        return {"version": 1, "started": started.isoformat(), "finished": now().isoformat(),
-                "origins": list(self.policy.origins), "seeds": list(map(public, self.policy.seeds)),
-                "limits": {"requests": self.policy.requests, "bytes_per_origin": self.policy.bytes_per_origin,
-                           "duration": self.policy.duration, "delay_ms": self.policy.delay_ms,
-                           "render": self.policy.render, "max_render": self.policy.max_render,
-                           "max_depth": self.policy.max_depth, "retries": self.policy.retries},
-                "robots": session.robots, "sitemaps": maps, "trace": session.trace,
-                "locations": {public(url): rows for url, rows in locations.items()},
-                "pages": self.pages, "budget": session.budget.report(), "dropped": self.dropped}
+        return {
+            "version": 1,
+            "started": started.isoformat(),
+            "finished": now().isoformat(),
+            "origins": list(self.policy.origins),
+            "seeds": list(map(public, self.policy.seeds)),
+            "limits": {
+                "requests": self.policy.requests,
+                "bytes_per_origin": self.policy.bytes_per_origin,
+                "duration": self.policy.duration,
+                "delay_ms": self.policy.delay_ms,
+                "render": self.policy.render,
+                "max_render": self.policy.max_render,
+                "max_depth": self.policy.max_depth,
+                "retries": self.policy.retries,
+            },
+            "robots": session.robots,
+            "sitemaps": maps,
+            "trace": session.trace,
+            "locations": {public(url): rows for url, rows in locations.items()},
+            "pages": self.pages,
+            "budget": session.budget.report(),
+            "dropped": self.dropped,
+        }

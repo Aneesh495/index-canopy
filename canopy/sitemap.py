@@ -1,4 +1,5 @@
 """Bounded sitemap and sitemap-index reader."""
+
 from datetime import date, datetime
 from defusedxml import ElementTree as xml
 from defusedxml.common import DefusedXmlException

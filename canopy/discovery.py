@@ -41,7 +41,7 @@ def discover(session):
                     session.deny(next_url, "sitemap", "scope")
                 else:
                     pending.append((next_url, depth + 1))
-            except (KeyError, AuditError):
+            except KeyError, AuditError:
                 record["state"] = "invalid-redirect"
             continue
         if result.status != 200:

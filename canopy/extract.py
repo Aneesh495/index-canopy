@@ -1,4 +1,5 @@
 """Extract bounded observations. Text, raw headers and script bodies stay local."""
+
 import json
 import re
 from collections import defaultdict
@@ -11,8 +12,13 @@ MAX_EDGES = 4096
 
 
 def directives(value):
-    return sorted(set(re.findall(r"\b(?:nofollow|noindex|none|noarchive|nosnippet|index|follow)\b",
-                                 value.lower())))
+    return sorted(
+        set(
+            re.findall(
+                r"\b(?:nofollow|noindex|none|noarchive|nosnippet|index|follow)\b", value.lower()
+            )
+        )
+    )
 
 
 def header_directives(value):
@@ -44,7 +50,9 @@ def structured(tree):
                     continue
                 for node in nodes:
                     name = node.get("@type") if isinstance(node, dict) else None
-                    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,63}", name):
+                    if not isinstance(name, str) or not re.fullmatch(
+                        r"[A-Za-z][A-Za-z0-9]{0,63}", name
+                    ):
                         errors.append("jsonld-type")
                     else:
                         types.add(name)
@@ -52,7 +60,7 @@ def structured(tree):
                             errors.append("article-headline")
                         if name == "Product" and not node.get("name"):
                             errors.append("product-name")
-        except (ValueError, RecursionError):
+        except ValueError, RecursionError:
             errors.append("jsonld-syntax")
     return sorted(types), sorted(set(errors))
 
@@ -65,12 +73,17 @@ def accessibility(tree):
         errors.append("missing-title")
     if tree.xpath("//img[not(@alt)]"):
         errors.append("missing-alt")
-    if tree.xpath("//a[@href and not(normalize-space()) and not(@aria-label) and not(@aria-labelledby) and not(.//img[@alt])]"):
+    if tree.xpath(
+        "//a[@href and not(normalize-space()) and not(@aria-label) and not(@aria-labelledby) and not(.//img[@alt])]"
+    ):
         errors.append("empty-link")
     labels = set(tree.xpath("//label/@for"))
-    if any(c.get("id") not in labels for c in tree.xpath(
-        "//input[not(@type='hidden') and not(@aria-label) and not(@aria-labelledby) and not(ancestor::label)]"
-    )):
+    if any(
+        c.get("id") not in labels
+        for c in tree.xpath(
+            "//input[not(@type='hidden') and not(@aria-label) and not(@aria-labelledby) and not(ancestor::label)]"
+        )
+    ):
         errors.append("unlabelled-input")
     if not tree.xpath('//meta[translate(@name,"VIEWPORT","viewport")="viewport"]'):
         errors.append("missing-viewport")
@@ -113,7 +126,9 @@ def extract(body, url, headers):
                 edges["alternate:" + lang].add(dest)
             else:
                 errors.append("invalid-hreflang")
-    for match in re.finditer(r'<([^>]+)>\s*;\s*rel\s*=\s*"?canonical"?', headers.get("link", ""), re.I):
+    for match in re.finditer(
+        r'<([^>]+)>\s*;\s*rel\s*=\s*"?canonical"?', headers.get("link", ""), re.I
+    ):
         try:
             edges["canonical"].add(normalize(match[1], url))
         except AuditError:
@@ -127,11 +142,21 @@ def extract(body, url, headers):
     if "none" in flags:
         flags = sorted(set(flags) | {"noindex", "nofollow"})
     types, schema_errors = structured(tree)
-    content = " ".join(" ".join(tree.xpath("//body//text()[not(ancestor::script or ancestor::style or ancestor::nav)]")).split())
+    content = " ".join(
+        " ".join(
+            tree.xpath("//body//text()[not(ancestor::script or ancestor::style or ancestor::nav)]")
+        ).split()
+    )
     return {
-        "edges": {key: sorted(values) for key, values in edges.items()}, "scripts": sorted(scripts),
-        "meta": sorted(meta), "header": header, "flags": flags, "schema": types,
-        "errors": sorted(set(errors + schema_errors)), "checks": accessibility(tree),
-        "text_hash": digest(content.encode()) if content else None, "dom_hash": digest(body),
+        "edges": {key: sorted(values) for key, values in edges.items()},
+        "scripts": sorted(scripts),
+        "meta": sorted(meta),
+        "header": header,
+        "flags": flags,
+        "schema": types,
+        "errors": sorted(set(errors + schema_errors)),
+        "checks": accessibility(tree),
+        "text_hash": digest(content.encode()) if content else None,
+        "dom_hash": digest(body),
         "title_hash": digest(tree.xpath("string(//title)").encode()),
     }

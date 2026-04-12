@@ -1,4 +1,5 @@
 """A single, non-redirecting HTTP hop. The caller authorizes each attempt."""
+
 from dataclasses import dataclass
 from http.client import HTTPConnection, HTTPSConnection, HTTPException
 from urllib.parse import urlsplit
@@ -30,9 +31,16 @@ def fetch(url, timeout, limit, conditional):
         parts.hostname, parts.port, timeout=timeout
     )
     try:
-        connection.request("GET", target(url), headers={
-            "User-Agent": IDENTITY, "Accept-Encoding": "identity", "Connection": "close", **conditional
-        })
+        connection.request(
+            "GET",
+            target(url),
+            headers={
+                "User-Agent": IDENTITY,
+                "Accept-Encoding": "identity",
+                "Connection": "close",
+                **conditional,
+            },
+        )
         result = connection.getresponse()
         headers = {}
         for name, value in result.getheaders():

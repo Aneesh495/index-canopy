@@ -22,9 +22,17 @@ Disallow: /%7Euser
 Disallow: /cafe/*/draft$
 """)
         for path, expected in {
-            "/": True, "/docs/closed": False, "/docs/open": True, "/docs/Open": False,
-            "/abc.pdf": False, "/abc.pdf?x": True, "/a/b": True, "/a%2fb": False,
-            "/~user": False, "/cafe/a/b/draft": False, "/cafe/a/draft/": True
+            "/": True,
+            "/docs/closed": False,
+            "/docs/open": True,
+            "/docs/Open": False,
+            "/abc.pdf": False,
+            "/abc.pdf?x": True,
+            "/a/b": True,
+            "/a%2fb": False,
+            "/~user": False,
+            "/cafe/a/b/draft": False,
+            "/cafe/a/draft/": True,
         }.items():
             with self.subTest(path=path):
                 self.assertEqual(policy.decide(normalize("https://x.test" + path))[0], expected)

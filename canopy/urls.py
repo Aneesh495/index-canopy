@@ -1,4 +1,5 @@
 """One identity for scheduling, policy checks and graph edges."""
+
 import re
 from hashlib import sha256
 from urllib.parse import quote, urljoin, urlsplit, urlunsplit
@@ -24,8 +25,14 @@ def normalize(raw: str, base: str = "") -> str:
         parts = urlsplit(urljoin(base, raw))
         host = parts.hostname
         port = parts.port
-        if (parts.scheme not in ("http", "https") or not host or "@" in parts.netloc
-                or port == 0 or "%" in host or re.search(r"%(?![\da-fA-F]{2})", parts.path + parts.query)):
+        if (
+            parts.scheme not in ("http", "https")
+            or not host
+            or "@" in parts.netloc
+            or port == 0
+            or "%" in host
+            or re.search(r"%(?![\da-fA-F]{2})", parts.path + parts.query)
+        ):
             raise AuditError("invalid-url")
         host = host.encode("idna").decode("ascii").lower()
         if ":" in host:
@@ -51,7 +58,7 @@ def origin(url: str) -> str:
 
 
 def target(url: str) -> str:
-    return url[len(origin(url)):]
+    return url[len(origin(url)) :]
 
 
 def public(url: str) -> str:
