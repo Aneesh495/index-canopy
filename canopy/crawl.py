@@ -34,6 +34,7 @@ class Crawl:
         self.pages = {}
         self.rendered = 0
         self.dropped = 0
+        self.edge_bytes = 0
 
     def offer(self, url, depth, redirects=0):
         if reason := self.frontier.offer(url, depth, redirects):
@@ -86,6 +87,11 @@ class Crawl:
             else:
                 page["render_error"] = "renderer-unavailable"
         for snapshot in (static, view):
+            self.edge_bytes += sum(
+                len(url) + 32 for urls in snapshot["edges"].values() for url in urls
+            )
+            if self.edge_bytes > 16_000_000:
+                raise AuditError("graph-limit")
             for kind, targets in snapshot["edges"].items():
                 if kind != "nofollow" and (kind != "link" or "nofollow" not in snapshot["flags"]):
                     for dest in targets:
@@ -108,6 +114,7 @@ class Crawl:
             "started": started.isoformat(),
             "finished": now().isoformat(),
             "origins": list(self.policy.origins),
+            "exclusions": list(map(public, self.policy.exclude)),
             "seeds": list(map(public, self.policy.seeds)),
             "limits": {
                 "requests": self.policy.requests,

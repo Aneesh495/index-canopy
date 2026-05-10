@@ -64,6 +64,17 @@ def target(url: str) -> str:
 def public(url: str) -> str:
     """Retain distinct query variants without exporting keys or values."""
     path, mark, query = url.partition("?")
+    # Prevent common credential-bearing paths from being copied into an exported artifact.
+    path = re.sub(
+        r"(?i)(/(?:token|secret|password|reset|apikey|api-key|session|auth)/)([^/]+)",
+        lambda m: m[1] + "redacted-" + digest(m[2].encode()),
+        path,
+    )
+    path = re.sub(
+        r"(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|eyJ[\w-]+\.[\w-]+\.[\w-]+)",
+        lambda m: "redacted-" + digest(m[0].encode()),
+        path,
+    )
     if not mark:
         return path
     return path + "?q-" + sha256(query.encode()).hexdigest()
