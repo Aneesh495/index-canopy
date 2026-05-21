@@ -3,7 +3,7 @@
 from time import monotonic
 from .audit import audit
 from .site import site, config
-from .urls import target
+from .urls import target, public, digest
 from .verify import require, verify_audit
 from .errors import AuditError
 from .exposure import query
@@ -78,8 +78,6 @@ def workload():
             record = audit(options, cache)
             seconds = round(monotonic() - start, 4)
             # The fixture contains a secret canary. Never persist the raw server path.
-            from .urls import public
-
             runs.append(
                 {
                     "audit": record,
@@ -93,8 +91,6 @@ def workload():
 
 
 def check_workload(runs):
-    from .urls import public
-
     require(len(runs) == 2, "workload-count")
     for version, run in enumerate(runs):
         require(run["policy"] == version, "policy-version")
@@ -103,6 +99,39 @@ def check_workload(runs):
         raw = record["snapshot"]
         base = raw["origins"][0]
         log = run["log"]
+        require(
+            raw["trace"][0]["sha256"] == digest(POLICIES[version].format(base=base).encode()),
+            "robots-input",
+        )
+        require(
+            raw["trace"][1]["sha256"] == digest(fixture(base)["/sitemap.xml"][1].encode()),
+            "map-input",
+        )
+        for event in raw["trace"]:
+            if event["kind"] != "page" or event.get("reason") == "scope":
+                continue
+            path = target(event["url"])
+            if version == 0:
+                expected_line = (
+                    9
+                    if path.startswith("/hidden/allowed/")
+                    else 6
+                    if path.startswith("/hidden/")
+                    else 10
+                    if path == "/paper.pdf"
+                    else 0
+                )
+            else:
+                expected_line = (
+                    4
+                    if path == "/public/1"
+                    else 2
+                    if path.startswith("/public/")
+                    else 3
+                    if path.startswith("/hidden/allowed/")
+                    else 0
+                )
+            require(event["line"] == expected_line, "rule-line")
         expected_log = ["/robots.txt", "/sitemap.xml", "/"]
         denied = set()
         for path in paths():

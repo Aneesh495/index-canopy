@@ -4,7 +4,7 @@ from collections import Counter
 from playwright.sync_api import sync_playwright, Error
 from .errors import AuditError
 from .extract import extract
-from .urls import normalize, origin
+from .urls import normalize, origin, public
 
 COLLECT = """() => {
     const nav = performance.getEntriesByType('navigation')[0];
@@ -41,7 +41,9 @@ class Renderer:
 
     def capture(self, session, url, response, static):
         assets = {url: response}
+        resource_trace = []
         for src in static["scripts"][:16]:
+            resource_trace.append(len(session.trace))
             if origin(src) != origin(url):
                 session.deny(src, "script", "cross-origin-script")
                 continue
@@ -102,6 +104,9 @@ class Renderer:
             rendered = extract(data.pop("html").encode(), url, response.headers)
             for name in ("script_errors", "console_errors", "blocked_resources"):
                 data[name] = counts[name]
+            data["resource_trace"] = resource_trace
+            data["script_limit"] = len(static["scripts"]) > 16
+            data["final_url"] = public(url)
             return rendered, data
         except Error as exc:
             raise AuditError("render-failed") from exc

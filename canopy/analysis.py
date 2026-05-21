@@ -68,6 +68,7 @@ def evaluate(snapshot):
         members = sorted(set(urls))
         traces = sorted({pages[u]["trace"] for u in members if u in pages})
         for u in members:
+            traces.extend(pages.get(u, {}).get("experience", {}).get("resource_trace", []))
             for loc in snapshot["locations"].get(u, []):
                 traces.extend(m["trace"] for m in snapshot["sitemaps"] if m["url"] == loc["map"])
         issues.append(
