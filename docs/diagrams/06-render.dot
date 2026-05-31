@@ -1,0 +1,16 @@
+digraph {
+  graph [rankdir=TB, bgcolor="#f6f7f2", pad=0.25, nodesep=0.38, ranksep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e1eee1", color="#467861", fontname="Helvetica", fontsize=13, fontcolor="#123f35", margin="0.2,0.12"];
+  edge [color="#41655a", arrowsize=0.72];
+  "Captured HTML" -> "Isolated context";
+  "Isolated context" -> "Scroll and settle";
+  "Scroll and settle" -> "DOM extraction";
+  "DOM extraction" -> "Static comparison";
+  "Script references" -> "Policy session";
+  "Policy session" -> "Captured scripts";
+  "Captured scripts" -> "Isolated context";
+  "Isolated context" -> "Unknown resource";
+  "Unknown resource" -> "Abort and count";
+  "Isolated context" -> "Page exception";
+  "Page exception" -> "Error count";
+}

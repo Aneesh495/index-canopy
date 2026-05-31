@@ -1,0 +1,16 @@
+digraph {
+  graph [rankdir=TB, bgcolor="#f6f7f2", pad=0.25, nodesep=0.38, ranksep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e1eee1", color="#467861", fontname="Helvetica", fontsize=13, fontcolor="#123f35", margin="0.2,0.12"];
+  edge [color="#41655a", arrowsize=0.72];
+  "Seed routes" -> "Deduplicate";
+  "Deduplicate" -> "Queue per origin";
+  "Queue per origin" -> "Rotate origins";
+  "Rotate origins" -> "Visit";
+  "Visit" -> "Discover links";
+  "Discover links" -> "Deduplicate";
+  "Map entries" -> "Deduplicate";
+  "Visit" -> "Redirect target";
+  "Redirect target" -> "Deduplicate";
+  "Deduplicate" -> "Out of scope or limit";
+  "Out of scope or limit" -> "Denial trace";
+}
