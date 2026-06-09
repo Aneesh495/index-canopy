@@ -36,8 +36,8 @@ class Session:
         if site not in self.budget.meters:
             self.deny(url, kind, "scope")
             return None
-        if any(url.startswith(prefix) for prefix in self.policy.exclude):
-            self.deny(url, kind, "excluded")
+        if reason := self.policy.admitted(url, kind):
+            self.deny(url, kind, reason)
             return None
         if kind != "robots":
             allowed, line = self.rules[site].decide(url)

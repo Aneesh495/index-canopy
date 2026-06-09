@@ -115,6 +115,7 @@ class Crawl:
             "finished": now().isoformat(),
             "origins": list(self.policy.origins),
             "exclusions": list(map(public, self.policy.exclude)),
+            "inclusions": list(map(public, self.policy.include)),
             "seeds": list(map(public, self.policy.seeds)),
             "limits": {
                 "requests": self.policy.requests,

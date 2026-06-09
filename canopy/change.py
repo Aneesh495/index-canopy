@@ -92,7 +92,8 @@ def predict(record, changes):
 
 def replay(before, after):
     a, b = before["snapshot"], after["snapshot"]
-    if (a["origins"], a["seeds"], a["limits"]) != (b["origins"], b["seeds"], b["limits"]):
+    keys = ("origins", "seeds", "limits", "exclusions", "inclusions")
+    if any(a.get(key, []) != b.get(key, []) for key in keys):
         raise AuditError("incompatible-replay")
     changes = compare(before["report"], after["report"])
 
