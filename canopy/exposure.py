@@ -4,12 +4,13 @@ from datetime import date, timedelta
 from math import isfinite
 from statistics import median, quantiles
 from urllib.parse import quote
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler
 from urllib.error import URLError
 import json
 import re
 
 from .errors import AuditError
+from .http import tls_context
 from .urls import normalize
 
 METRICS = ("clicks", "impressions", "ctr", "position")
@@ -28,7 +29,9 @@ def call(path, token, body=None):
         headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
     )
     try:
-        with build_opener(NoRedirect).open(request, timeout=15) as response:
+        with build_opener(NoRedirect, HTTPSHandler(context=tls_context())).open(
+            request, timeout=15
+        ) as response:
             data = response.read(2_000_001)
             if len(data) > 2_000_000:
                 raise AuditError("console-limit")

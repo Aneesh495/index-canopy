@@ -4,7 +4,12 @@ version = "0.1.0"
 description = "An owned-site crawl, rendering and index directive workbench"
 requires-python = ">=3.14,<3.15"
 license = "MIT"
-dependencies = ["defusedxml==0.7.1", "lxml==6.2.1", "playwright==1.66.1"]
+dependencies = [
+    "defusedxml==0.7.1",
+    "lxml==6.2.1",
+    "playwright==1.66.1",
+    "truststore==0.10.5",
+]
 
 [project.scripts]
 canopy = "canopy.cli:main"
