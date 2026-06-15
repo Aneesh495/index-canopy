@@ -35,7 +35,9 @@ def validate_trace(raw):
                 require(event["reason"] == "scope", "scope-mismatch")
             continue
         require(event["action"] == "sent" and site in sites, "unauthorized-request")
-        require(event["kind"] in ("robots", "sitemap", "page", "script"), "invalid-kind")
+        require(
+            event["kind"] in ("robots", "sitemap", "page", "script", "stylesheet"), "invalid-kind"
+        )
         counter = totals[site]
         counter["requests"] += 1
         counter["body_bytes"] += event["size"]
@@ -86,9 +88,12 @@ def validate_trace(raw):
             require(metrics["final_url"] == url, "render-origin")
             for script in metrics["resource_trace"]:
                 require(
-                    trace[script]["kind"] == "script"
-                    and trace[script]["url"] in page["static"]["scripts"],
-                    "script-provenance",
+                    trace[script]["kind"] in ("script", "stylesheet")
+                    and trace[script]["url"]
+                    in page["static"].get(
+                        "scripts" if trace[script]["kind"] == "script" else "styles", []
+                    ),
+                    "resource-provenance",
                 )
         if "static" in page:
             require(page["static"]["dom_hash"] == event["sha256"], "body-mismatch")

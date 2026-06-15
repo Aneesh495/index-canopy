@@ -42,14 +42,15 @@ class Renderer:
     def capture(self, session, url, response, static):
         assets = {url: response}
         resource_trace = []
-        for src in static["scripts"][:16]:
-            resource_trace.append(len(session.trace))
-            if origin(src) != origin(url):
-                session.deny(src, "script", "cross-origin-script")
-                continue
-            result = session.request(src, "script")
-            if result and result.status == 200:
-                assets[src] = result
+        for kind, key in (("script", "scripts"), ("stylesheet", "styles")):
+            for src in static[key][:16]:
+                resource_trace.append(len(session.trace))
+                if origin(src) != origin(url):
+                    session.deny(src, kind, "cross-origin-resource")
+                    continue
+                result = session.request(src, kind)
+                if result and result.status == 200:
+                    assets[src] = result
         if session.budget.remaining() <= 0:
             raise AuditError("time-limit")
         context = self.browser.new_context(
@@ -67,7 +68,7 @@ class Renderer:
                 if (
                     req.method != "GET"
                     or key not in assets
-                    or req.resource_type not in ("document", "script")
+                    or req.resource_type not in ("document", "script", "stylesheet")
                 ):
                     counts["blocked_resources"] += 1
                     request.abort()
@@ -106,6 +107,7 @@ class Renderer:
                 data[name] = counts[name]
             data["resource_trace"] = resource_trace
             data["script_limit"] = len(static["scripts"]) > 16
+            data["style_limit"] = len(static["styles"]) > 16
             data["final_url"] = public(url)
             return rendered, data
         except Error as exc:
