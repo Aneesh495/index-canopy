@@ -2,6 +2,7 @@ from datetime import timezone
 from email.utils import parsedate_to_datetime
 
 from .discovery import discover
+from .difference import compare_dom
 from .errors import AuditError
 from .extract import extract
 from .frontier import Frontier
@@ -83,6 +84,7 @@ class Crawl:
                     view, metrics = self.renderer.capture(self.session, url, result, static)
                     page["rendered"] = export_view(view)
                     page["experience"] = metrics
+                    page["dom_diff"] = compare_dom(page)
                 except AuditError as exc:
                     page["render_error"] = exc.code
             else:

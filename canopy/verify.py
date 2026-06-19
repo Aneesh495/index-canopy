@@ -3,6 +3,7 @@
 from collections import Counter
 from datetime import timedelta
 from .analysis import evaluate
+from .difference import compare_dom
 from .change import predict, replay
 from .errors import AuditError
 from .policy import now, timestamp
@@ -85,6 +86,8 @@ def validate_trace(raw):
         require(page["status"] == expected, "page-status")
         if "rendered" in page:
             metrics = page["experience"]
+            if "dom_diff" in page:
+                require(compare_dom(page) == page["dom_diff"], "dom-difference")
             require(metrics["final_url"] == url, "render-origin")
             for script in metrics["resource_trace"]:
                 require(
