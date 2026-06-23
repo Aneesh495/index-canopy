@@ -8,6 +8,21 @@ from test_session import config, SITE
 
 
 class Browser(unittest.TestCase):
+    def test_cross_origin_assets(self):
+        from canopy.site import site, config as fixture_config
+        from canopy.audit import audit
+        from canopy.verify import verify_audit
+
+        body = '<script src="https://outside.test/a.js"></script><link rel="stylesheet" href="https://outside.test/a.css">'
+        with site(lambda _: {"/": ("text/html", body)}) as (base, _, log):
+            record = audit(fixture_config(base))
+            verify_audit(record)
+            self.assertEqual(log, ["/robots.txt", "/sitemap.xml", "/"])
+            denials = [
+                t for t in record["snapshot"]["trace"] if t.get("reason") == "cross-origin-resource"
+            ]
+            self.assertEqual(len(denials), 2)
+
     def test_isolated(self):
         html = b"""<body><script>
         document.body.innerHTML += '<a href="/lazy">Next</a>';
