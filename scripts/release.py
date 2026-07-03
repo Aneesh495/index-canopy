@@ -6,6 +6,7 @@ from shutil import copyfile
 from canopy.records import read, save
 from canopy.acceptance import verify_campaign
 from canopy.dashboard import html
+from owned import stage as stage_owned
 
 
 def stage(directory, revision):
@@ -13,6 +14,7 @@ def stage(directory, revision):
     summary = verify_campaign(evidence, revision)
     if (directory / "report.html").read_bytes() != html(evidence["demo"], evidence["exposure"]):
         raise SystemExit("report mismatch")
+    stage_owned(directory)
     save(directory / "changes.json", evidence["demo"]["transitions"])
     copyfile("RELEASE.md", directory / "RELEASE.md")
     with (directory / "RELEASE.md").open("a") as notes:
