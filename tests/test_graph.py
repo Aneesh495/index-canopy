@@ -1,11 +1,16 @@
 import random
 import unittest
-from canopy.graph import reachable, distribution, dominance, cycles
+from canopy.graph import reachable, distribution, dominance, cycles, canonical_cycles
 
 
 class Graph(unittest.TestCase):
     def test_cycles(self):
         self.assertEqual(cycles({"a": "b", "b": "c", "c": "b", "d": "d"}), [["b", "c"], ["d"]])
+
+    def test_multi_canonical_cycle(self):
+        graph = {"a": ["a", "b", "c"], "b": ["a"], "c": ["d"], "d": ["c"], "e": ["e"]}
+        pages = {u: {"static": {"edges": {"canonical": links}}} for u, links in graph.items()}
+        self.assertEqual(canonical_cycles(pages), [["a", "b"], ["c", "d"]])
 
     def test_oracles(self):
         rng = random.Random(935)
