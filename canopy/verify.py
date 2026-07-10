@@ -4,12 +4,12 @@ from collections import Counter
 from datetime import timedelta
 from .analysis import evaluate
 from .difference import compare_dom
+from .contracts import valid_url, validate_shape
 from .change import predict, replay
 from .errors import AuditError
 from .policy import now, timestamp
 from .records import fingerprint
-from .urls import origin, target, normalize
-import re
+from .urls import origin, target
 
 
 def require(condition, code):
@@ -24,9 +24,8 @@ def validate_trace(raw):
     totals = {site: Counter() for site in sites}
     for number, event in enumerate(trace):
         url = event["url"]
-        require(event["id"] == number and normalize(url) == url, "trace-order")
-        if "?" in url:
-            require(re.fullmatch(r"[^?]+\?q-[0-9a-f]{64}", url), "unredacted")
+        valid_url(url)
+        require(event["id"] == number, "trace-order")
         site = origin(url)
         if event["action"] == "denied":
             require("status" not in event and "reason" in event, "denial")
@@ -125,6 +124,7 @@ def verify_audit(record, max_age=None):
         require(
             0 < max_age <= 365 and now() - finished <= timedelta(days=max_age), "stale-snapshot"
         )
+    validate_shape(raw)
     validate_trace(raw)
     require(evaluate(raw) == record["report"], "report-mismatch")
     report = record["report"]
