@@ -41,7 +41,12 @@ def call(path, token, body=None):
 
 
 def interval(start, end):
-    first, last = date.fromisoformat(start), date.fromisoformat(end)
+    if not isinstance(start, str) or not isinstance(end, str):
+        raise AuditError("invalid-interval")
+    try:
+        first, last = date.fromisoformat(start), date.fromisoformat(end)
+    except ValueError as exc:
+        raise AuditError("invalid-interval")
     if first.isoformat() != start or last.isoformat() != end or not 0 <= (last - first).days <= 540:
         raise AuditError("invalid-interval")
     return first, last
@@ -66,7 +71,12 @@ def observe(rows, start, end, deployments, source):
         ):
             raise AuditError("invalid-observation")
         key = row["keys"][0]
-        if key in daily or not start <= key <= end or date.fromisoformat(key).isoformat() != key:
+        if (
+            not isinstance(key, str)
+            or key in daily
+            or not start <= key <= end
+            or date.fromisoformat(key).isoformat() != key
+        ):
             raise AuditError("invalid-observation")
         values = {name: row.get(name) for name in METRICS}
         for name, value in values.items():
@@ -136,10 +146,15 @@ def query(property_url, start, end, deployments, token, transport=call):
     observe([], start, end, deployments, "preflight")
     path = "sites/" + quote(property_url, safe="")
     permission = transport(path, token)
-    if permission.get("siteUrl") != property_url or permission.get("permissionLevel") not in (
-        "siteOwner",
-        "siteFullUser",
-        "siteRestrictedUser",
+    if (
+        not isinstance(permission, dict)
+        or permission.get("siteUrl") != property_url
+        or permission.get("permissionLevel")
+        not in (
+            "siteOwner",
+            "siteFullUser",
+            "siteRestrictedUser",
+        )
     ):
         raise AuditError("property-denied")
     response = transport(
@@ -153,4 +168,6 @@ def query(property_url, start, end, deployments, token, transport=call):
             "rowLimit": 1000,
         },
     )
+    if not isinstance(response, dict) or response.get("error"):
+        raise AuditError("invalid-console-response")
     return observe(response.get("rows", []), start, end, deployments, "search-console")
