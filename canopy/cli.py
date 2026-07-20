@@ -10,7 +10,7 @@ from .change import predict, replay
 from .dashboard import dashboard
 from .demo import demo
 from .errors import AuditError
-from .exposure import observe, query
+from .exposure import observe, query, verify_exposure
 from .records import read, save
 from .preview import sitemap_patch
 from .verify import verify_audit, verify_demo, require
@@ -80,7 +80,11 @@ def execute(args):
     if action == "acceptance":
         return capture(args.out, args.revision or "working-tree")
     if action == "verify":
-        load_record(args.input, args.max_age, args.revision)
+        candidate = read(args.input)
+        if "days" in candidate:
+            verify_exposure(candidate)
+        else:
+            load_record(args.input, args.max_age, args.revision)
         return {"verified": True}
     if args.out.exists():
         raise AuditError("output-exists")
@@ -92,7 +96,7 @@ def execute(args):
         verify_audit(data)
     elif action == "report":
         data = load_record(args.input)
-        exposure = read(args.exposure) if args.exposure else None
+        exposure = verify_exposure(read(args.exposure)) if args.exposure else None
         dashboard(args.out, data, exposure)
         return {"report": str(args.out)}
     elif action == "sitemap-patch":

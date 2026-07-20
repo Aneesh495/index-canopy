@@ -1,5 +1,5 @@
 import unittest
-from canopy.exposure import query, observe
+from canopy.exposure import query, observe, verify_exposure
 from canopy.errors import AuditError
 
 
@@ -21,7 +21,7 @@ class Exposure(unittest.TestCase):
             "2025-01-01",
             "2025-01-02",
             {"2025-01-02": "update"},
-            "fixture",
+            "synthetic",
         )
         first, second = result["days"]
         self.assertEqual(first["clicks"], 0)
@@ -30,3 +30,22 @@ class Exposure(unittest.TestCase):
         self.assertFalse(second["observed"])
         self.assertEqual(second["deployment"], "update")
         self.assertIsNone(result["seasonality"])
+        verify_exposure(result)
+        result["days"][1]["clicks"] = 0
+        self.assertRaises(AuditError, verify_exposure, result)
+
+    def test_weekday_spread(self):
+        from datetime import date, timedelta
+
+        start = date(2026, 1, 5)
+        rows = [
+            {"keys": [(start + timedelta(days=i)).isoformat()], "clicks": i // 7} for i in range(56)
+        ]
+        result = observe(rows, "2026-01-05", "2026-03-01", {}, "operator-import")
+        self.assertEqual(
+            result["seasonality"][0],
+            {"weekday": 0, "observations": 8, "q1": 1.75, "median": 3.5, "q3": 5.25},
+        )
+        self.assertIsNone(
+            observe(rows[:-1], "2026-01-05", "2026-03-01", {}, "operator-import")["seasonality"]
+        )
