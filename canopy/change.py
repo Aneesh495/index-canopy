@@ -90,6 +90,15 @@ def predict(record, changes):
     }
 
 
+def verify_plan(record, plan):
+    if plan.get("kind") != "simulation" or plan.get("source") != fingerprint(record):
+        raise AuditError("plan-source")
+    changes = [{k: patch[k] for k in ("url", "op", "value")} for patch in plan["patches"]]
+    if predict(record, changes) != plan:
+        raise AuditError("plan-mismatch")
+    return plan
+
+
 def replay(before, after):
     a, b = before["snapshot"], after["snapshot"]
     keys = ("origins", "seeds", "limits", "exclusions", "inclusions")

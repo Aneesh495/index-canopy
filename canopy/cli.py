@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from .acceptance import capture, verify_campaign
 from .audit import audit
-from .change import predict, replay
+from .change import predict, replay, verify_plan
 from .dashboard import dashboard
 from .demo import demo
 from .errors import AuditError
@@ -42,6 +42,7 @@ def arguments():
             command.add_argument("--revision")
         if name == "verify":
             command.add_argument("--max-age", type=int)
+            command.add_argument("--baseline", type=Path)
         if name == "sitemap-patch":
             command.add_argument("source")
             command.add_argument("xml", type=Path)
@@ -86,7 +87,10 @@ def execute(args):
         return capture(args.out, args.revision or "working-tree")
     if action == "verify":
         candidate = read(args.input)
-        if "days" in candidate:
+        if candidate.get("kind") == "simulation":
+            require(args.baseline is not None, "baseline-required")
+            verify_plan(load_record(args.baseline, args.max_age or 7, args.revision), candidate)
+        elif "days" in candidate:
             if args.max_age or args.revision:
                 raise AuditError("audit-options-required")
             verify_exposure(candidate)
