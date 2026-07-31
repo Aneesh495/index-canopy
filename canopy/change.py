@@ -114,6 +114,23 @@ def replay(before, after):
         for u in a["pages"].keys() & b["pages"].keys()
         if state(a["pages"][u]) != state(b["pages"][u])
     )
+    common = a["pages"].keys() & b["pages"].keys()
+    changes["changed_dom"] = sorted(
+        u
+        for u in common
+        if a["pages"][u].get("rendered", {}).get("dom_hash")
+        != b["pages"][u].get("rendered", {}).get("dom_hash")
+    )
+    changes["eligibility_gains"] = sorted(
+        u
+        for u, row in after["report"]["routes"].items()
+        if row["eligible"] and not before["report"]["routes"].get(u, {}).get("eligible")
+    )
+    changes["eligibility_losses"] = sorted(
+        u
+        for u, row in before["report"]["routes"].items()
+        if row["eligible"] and not after["report"]["routes"].get(u, {}).get("eligible")
+    )
     changes["before_hash"] = fingerprint(before)
     changes["after_hash"] = fingerprint(after)
     return changes
