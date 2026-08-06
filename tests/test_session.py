@@ -41,6 +41,28 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(calls, [SITE + "/robots.txt", SITE + "/", SITE + "/"])
         self.assertEqual(session.budget.report()[SITE]["cache_hits"], 1)
 
+    def test_rate_limit_pauses_origin(self):
+        def transport(url, *_):
+            if url.endswith("robots.txt"):
+                return Response(404, {}, b"")
+            return Response(429, {"retry-after": "60"}, b"")
+
+        session = Session(Policy.parse(config()), transport=transport)
+        session.load_rules(SITE)
+        session.request(SITE + "/", "page")
+        self.assertIsNone(session.request(SITE + "/another", "page"))
+        self.assertEqual(session.trace[-1]["reason"], "origin-paused")
+        self.assertEqual(session.budget.report()[SITE]["requests"], 2)
+
+    def test_soft_404_robots(self):
+        session = Session(
+            Policy.parse(config()),
+            transport=lambda *_: Response(200, {"content-type": "text/html"}, b"<html/>"),
+        )
+        session.load_rules(SITE)
+        self.assertIsNone(session.request(SITE + "/", "page"))
+        self.assertEqual(session.robots[SITE]["status"], "invalid-robots-type")
+
     def test_closed_on_server_error(self):
         session = Session(Policy.parse(config()), transport=lambda *_: Response(503, {}, b""))
         session.load_rules(SITE)
