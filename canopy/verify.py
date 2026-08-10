@@ -22,11 +22,15 @@ def validate_trace(raw):
     sites = set(raw["origins"])
     require(sites == set(raw["budget"]) == set(raw["robots"]), "scope-mismatch")
     totals = {site: Counter() for site in sites}
+    paused = set()
+    previous = None
     for number, event in enumerate(trace):
         url = event["url"]
         valid_url(url)
         require(event["id"] == number, "trace-order")
         site = origin(url)
+        last = previous
+        previous = event
         if event["action"] == "denied":
             require("status" not in event and "reason" in event, "denial")
             if site in sites:
@@ -42,6 +46,19 @@ def validate_trace(raw):
         require(
             event["kind"] in ("robots", "sitemap", "page", "script", "stylesheet"), "invalid-kind"
         )
+        require(site not in paused, "request-after-pause")
+        if event["status"] == 429:
+            paused.add(site)
+        if event["attempt"] > 0:
+            require(
+                last
+                and last["action"] == "sent"
+                and last["url"] == url
+                and last["kind"] == event["kind"]
+                and last["attempt"] + 1 == event["attempt"]
+                and (last["status"] in (502, 503, 504) or last.get("error") == "network"),
+                "retry-chain",
+            )
         counter = totals[site]
         counter["requests"] += 1
         counter["body_bytes"] += event["size"]
@@ -64,7 +81,11 @@ def validate_trace(raw):
                 robots["status"] in ("loaded", "absent") and max(robots["trace"]) < number,
                 "missing-robots",
             )
-            require(event["line"] == 0 or event["line"] in robots["lines"], "rule-provenance")
+            require(
+                event["line"] == 0
+                or any(rule["allow"] and rule["line"] == event["line"] for rule in robots["rules"]),
+                "rule-provenance",
+            )
     for site, budget in raw["budget"].items():
         require(
             dict(budget)
@@ -79,6 +100,11 @@ def validate_trace(raw):
             and budget["body_bytes"] <= raw["limits"]["bytes_per_origin"],
             "budget-exceeded",
         )
+    for source in raw["sitemaps"]:
+        event = trace[source["trace"]]
+        require(event["url"] == source["url"] and event["kind"] == "sitemap", "sitemap-provenance")
+        if source["state"] in ("urlset", "index"):
+            require(event["status"] in (200, 304) and not event["error"], "sitemap-status")
     for url, page in raw["pages"].items():
         require(origin(url) in sites, "page-scope")
         event = trace[page["trace"]]
