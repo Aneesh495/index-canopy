@@ -14,6 +14,19 @@ class Sitemap(unittest.TestCase):
         self.assertEqual(entries, [("https://x.test/a?a=1&b=2", "2024-01-01")])
         self.assertEqual([p["code"] for p in problems], ["invalid-lastmod", "sitemap-origin"])
 
+    def test_compressed_map(self):
+        import gzip
+
+        body = (
+            f'<urlset xmlns="{NS[1:-1]}"><url><loc>https://x.test/a</loc></url></urlset>'.encode()
+        )
+        self.assertEqual(
+            parse(gzip.compress(body), "https://x.test/map.xml.gz"),
+            parse(body, "https://x.test/map.xml"),
+        )
+        self.assertRaises(AuditError, parse, gzip.compress(b" " * 4_194_305), "https://x.test/map")
+        self.assertRaises(AuditError, parse, b"\x1f\x8b", "https://x.test/map")
+
     def test_invalid(self):
         for body in (b"<!DOCTYPE x><x/>", b"<urlset/>", b"not xml"):
             self.assertRaises(AuditError, parse, body, "https://x.test/")

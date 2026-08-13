@@ -1,6 +1,8 @@
 """Bounded sitemap and sitemap-index reader."""
 
 from datetime import date, datetime
+import gzip
+from io import BytesIO
 from defusedxml import ElementTree as xml
 from defusedxml.common import DefusedXmlException
 from xml.etree.ElementTree import ParseError
@@ -25,7 +27,21 @@ def modified(value):
         raise AuditError("invalid-lastmod") from exc
 
 
+def unpack(body):
+    if not body.startswith(b"\x1f\x8b"):
+        return body
+    try:
+        with gzip.GzipFile(fileobj=BytesIO(body)) as stream:
+            result = stream.read(4_194_305)
+    except (OSError, EOFError, ValueError) as exc:
+        raise AuditError("invalid-compressed-map") from exc
+    if len(result) > 4_194_304:
+        raise AuditError("map-uncompressed-limit")
+    return result
+
+
 def parse(body, source):
+    body = unpack(body)
     try:
         root = xml.fromstring(body, forbid_dtd=True)
     except (ParseError, DefusedXmlException, ValueError) as exc:
