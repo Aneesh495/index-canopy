@@ -41,6 +41,21 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(calls, [SITE + "/robots.txt", SITE + "/", SITE + "/"])
         self.assertEqual(session.budget.report()[SITE]["cache_hits"], 1)
 
+    def test_validator_mismatch(self):
+        replies = iter(
+            [
+                Response(404, {}, b""),
+                Response(200, {"etag": '"old"'}, b"x"),
+                Response(304, {"etag": '"other"'}, b""),
+            ]
+        )
+        session = Session(Policy.parse(config()), transport=lambda *_: next(replies))
+        session.load_rules(SITE)
+        session.request(SITE + "/", "page")
+        self.assertIsNone(session.request(SITE + "/", "page"))
+        self.assertEqual(session.trace[-1]["error"], "validator-mismatch")
+        self.assertNotIn(SITE + "/", session.cache)
+
     def test_rate_limit_pauses_origin(self):
         def transport(url, *_):
             if url.endswith("robots.txt"):

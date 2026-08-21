@@ -53,6 +53,10 @@ class Session:
         meter = self.budget.meters[site]
         previous = self.cache.get(url)
         validators = previous.validators() if previous else {}
+        if previous and "no-store" in previous.headers.get("cache-control", "").lower():
+            self.cache.pop(url)
+            previous = None
+            validators = {}
         for attempt in range(self.policy.retries + 1):
             try:
                 timeout, available = self.budget.reserve(site, attempt > 0)
@@ -86,6 +90,15 @@ class Session:
             elif status == 304:
                 if not validators:
                     error = "unexpected-304"
+                elif (
+                    "etag" in result.headers
+                    and "If-None-Match" in validators
+                    and (
+                        result.headers["etag"].removeprefix("W/")
+                        != validators["If-None-Match"].removeprefix("W/")
+                    )
+                ):
+                    error = "validator-mismatch"
                 else:
                     meter.cache_hits += 1
                     result = Response(
@@ -104,6 +117,7 @@ class Session:
                 sha256=digest(result.body),
             )
             if error:
+                self.cache.pop(url, None)
                 return None
             if status == 429 or (status == 503 and "retry-after" in result.headers):
                 self.paused.add(site)
