@@ -57,6 +57,7 @@ class Renderer:
             service_workers="block", viewport={"width": 390, "height": 844}
         )
         counts = Counter()
+        blocked = Counter()
         try:
 
             def route(request):
@@ -71,6 +72,7 @@ class Renderer:
                     or req.resource_type not in ("document", "script", "stylesheet")
                 ):
                     counts["blocked_resources"] += 1
+                    blocked[req.resource_type] += 1
                     request.abort()
                     return
                 item = assets[key]
@@ -106,6 +108,7 @@ class Renderer:
             for name in ("script_errors", "console_errors", "blocked_resources"):
                 data[name] = counts[name]
             data["resource_trace"] = resource_trace
+            data["blocked_by_type"] = dict(sorted(blocked.items()))
             data["script_limit"] = len(static["scripts"]) > 16
             data["style_limit"] = len(static["styles"]) > 16
             data["final_url"] = public(url)
