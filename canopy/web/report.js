@@ -212,12 +212,27 @@ function search() {
     const ctx = canvas.getContext("2d");
     const peak = Math.max(1,...exposure.days.map(d=>d.impressions || 0));
     const width = canvas.width/exposure.days.length;
+    const releases = [...new Set(exposure.days.map(d=>d.deployment))];
+    const colors = ["#1b6650","#b3582f","#546a97","#9a7c31"];
+    const legend = el("div",undefined,"legend");
+    releases.forEach((name,i)=>{
+      const swatch = el("i",undefined,"dot");
+      swatch.style.background = colors[i%colors.length];
+      legend.append(append(el("span"),swatch,document.createTextNode(name || "Unassigned")));
+    });
+    box.append(legend);
     exposure.days.forEach((day,i)=>{
       if (day.impressions === null) return;
       const h = day.impressions/peak*180;
-      ctx.fillStyle = "#1b6650";
+      ctx.fillStyle = colors[releases.indexOf(day.deployment)%colors.length];
       ctx.fillRect(i*width,200-h,Math.max(1,width-2),Math.max(h,1));
     });
+    if (exposure.seasonality) {
+      const weekdays = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+      box.append(el("h3","Observed weekly click distribution"),
+        table(["Weekday","Days","Lower quartile","Median","Upper quartile"],
+              exposure.seasonality.map(r=>[weekdays[r.weekday],r.observations,r.q1,r.median,r.q3])));
+    }
     box.append(table(["Date","Deployment","Clicks","Impressions","Position"],
       exposure.days.map(row=>[row.date,row.deployment,row.clicks,row.impressions,row.position])));
   }
