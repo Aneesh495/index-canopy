@@ -29,8 +29,10 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked playwright install --with-deps --only-shell chromium
       - run: make test
-      - run: make acceptance verify RUN=dist REVISION="$GITHUB_SHA"
+      - run: uv run --locked canopy acceptance --revision "$GITHUB_SHA" --out dist
+      - run: make verify RUN=dist REVISION="$GITHUB_SHA"
       - run: uv run --locked python scripts/release.py dist "$GITHUB_SHA"
+      - run: uv run --locked python scripts/screens.py dist
       - run: uv build --wheel --out-dir dist
       - name: Verify the installed wheel outside the checkout
         run: |

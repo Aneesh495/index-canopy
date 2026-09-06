@@ -37,6 +37,16 @@ def capture(directory):
         page.screenshot(path=directory / "mobile.png", full_page=True)
         if faults or page.evaluate("document.documentElement.scrollWidth") > 390:
             raise RuntimeError("dashboard error or overflow")
+        page.set_viewport_size({"width": 1360, "height": 960})
+        for site, count in (("owned-site", "1"), ("portfolio", "8")):
+            page.goto((directory / f"{site}.html").resolve().as_uri())
+            if page.locator(".metric strong").first.inner_text() != count:
+                raise RuntimeError("owned capture mismatch")
+            page.screenshot(path=directory / f"{site}.png")
+            page.get_by_role("button", name="Request trace").click()
+            page.locator("dialog table").wait_for()
+        if faults:
+            raise RuntimeError("owned report error")
         browser.close()
 
 

@@ -20,6 +20,7 @@ demo:
 
 acceptance:
 	$(UV) canopy acceptance --revision $(REVISION) --out $(RUN)
+	$(UV) python scripts/owned.py $(RUN)
 	$(UV) python scripts/screens.py $(RUN)
 
 verify:
