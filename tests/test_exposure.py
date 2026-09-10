@@ -34,6 +34,18 @@ class Exposure(unittest.TestCase):
         result["days"][1]["clicks"] = 0
         self.assertRaises(AuditError, verify_exposure, result)
 
+    def test_bad_dates(self):
+        for key in (None, "2026-01", "20260101", "2026-01-01T00:00:00Z"):
+            self.assertRaises(
+                AuditError,
+                observe,
+                [{"keys": [key]}],
+                "2026-01-01",
+                "2026-01-31",
+                {},
+                "operator-import",
+            )
+
     def test_weekday_spread(self):
         from datetime import date, timedelta
 
