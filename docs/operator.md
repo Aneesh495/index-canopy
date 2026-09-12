@@ -25,13 +25,15 @@ Set the exact origins you control. Include explicit ports for nonstandard servic
 
 Save this as `scope.json`. Run `uv run canopy audit scope.json --authorized --out runs/before.json`. The flag confirms permission. Each exclusion is a normalized URL prefix. Explicit exclusions override robots allowances. A cross-origin redirect needs a separate origin grant and a fresh robots decision. Robots and sitemap redirects are limited to the starting origin.
 
+For shared hosting, set `include` to a list of approved directory prefixes ending in a slash. For example, `["https://aneesh495.github.io/voxel/"]` limits the grant to the project directory plus the origin's robots file. The crawler blocks sibling paths and the root sitemap. A 429 response or 503 with Retry-After pauses that origin for the rest of the run.
+
 ## Limits and recovery
 
 The example shows default budgets except that rendering defaults to false. The scanner admits up to 16 origins and 16 seeds. The combined request ceiling is 12,000 and the combined response body ceiling is 128 MB. Each origin allows 1 to 10,000 attempts and 512,000 to 64,000,000 body bytes. Duration is 1 to 1,800 seconds. The interval between requests is 0 to 60,000 ms. The retry count is 0 to 3. Page depth is 0 to 32 and the render budget is 1 to 200.
 
 Request accounting covers HTTP response bodies. Headers, transport overhead and browser memory are outside that meter. Each body has a 1 MiB cap. Robots files have a 500 KiB parser cap. A partially read body is discarded. The scheduler checks its window before each attempt. DNS, an active socket read, analysis and browser shutdown can extend wall time. The default socket timeout is at most five seconds. The crawler is sequential. Use an isolated environment for JavaScript from untrusted pages.
 
-An audit can include incomplete observations. Inspect the trace for request, byte, depth and time limits. The `dropped` count includes scheduling denials. A nonzero value signals restricted coverage. A render failure excludes the affected route from eligibility. Missing resources or unfinished scripts can leave a partial DOM. The browser replays up to 16 statically referenced scripts, blocks service workers and network requests, scrolls once and waits 180 ms. Its layout shift is a local sample. Resource limits and incomplete renders can change the graph.
+An audit can include incomplete observations. Inspect the trace for request, byte, depth and time limits. The `dropped` count includes scheduling denials. A nonzero value signals restricted coverage. A render failure excludes the affected route from eligibility. Missing resources or unfinished scripts can leave a partial DOM. The browser replays up to 16 statically referenced scripts and 16 stylesheets, blocks service workers and network requests, scrolls once and waits 180 ms. Its layout shift is a local sample. Resource limits and incomplete renders can change the graph.
 
 A failed or cancelled run can be retried into a fresh path. Output publication uses an exclusive hard link after a flushed temporary file. Existing files produce `output-exists`. A partially completed campaign directory can retain evidence. Preserve it and restart in a new directory. The cache lives in memory for a single session or explicitly shared Python runs. Every run revalidates robots.
 
@@ -53,6 +55,7 @@ Provide a list of typed edits against known URLs. For example, save the followin
 
 ```sh
 uv run canopy simulate runs/before.json edits.json --out runs/plan.json
+uv run canopy verify runs/plan.json --baseline runs/before.json
 uv run canopy audit scope.json --authorized --out runs/after.json
 uv run canopy compare runs/before.json runs/after.json --out runs/delta.json --min-eligible 4
 ```

@@ -4,6 +4,10 @@ Index Canopy audits the routes a site exposes to crawlers. It shows how a redire
 
 [Release and evidence](https://github.com/Aneesh495/index-canopy/releases) · [Operator guide](docs/operator.md) · [Methods](docs/methods.md) · [Decisions](docs/decisions.md) · [Walkthroughs](docs/walkthroughs.md) · [Diagrams](docs/diagrams/)
 
+## Observed sites
+
+The [owned-site captures](docs/owned-sites.md) cover Voxel on GitHub Pages and the portfolio at aneeshkrishna.dev. The Voxel inputs matched their deployed source hashes. The portfolio exposed seven internal links after rendering. Both captures are distinct from the local demonstration.
+
 ## Try the local site
 
 Use uv 0.12.17, Python 3.14.2 and Chromium. The lock file pins dependencies. On Linux, install browser system packages with `uv run playwright install-deps chromium` if needed.
@@ -31,7 +35,7 @@ uv run canopy verify runs/before.json --max-age 7
 uv run canopy report runs/before.json --out runs/before.html
 ```
 
-The CLI defaults to static HTML. Rendering replays captured HTML and same-origin scripts in a fresh browser context. Dynamic API calls and missing assets can cause partial observations. The report shows the blocked resource count and script errors.
+The CLI defaults to static HTML. Rendering replays captured HTML and same-origin scripts and stylesheets in a fresh browser context. Dynamic API calls and missing assets can cause partial observations. The report shows the blocked resource count and script errors.
 
 ## Check a release
 
@@ -40,7 +44,7 @@ make acceptance RUN=runs/acceptance
 make verify RUN=runs/acceptance
 ```
 
-The campaign includes a changing robots policy across 3,000 numbered routes, server-side request logs, a two-fix browser replay, synthetic daily exposure data and six semantic mutations. See [methods](docs/methods.md) for the oracle, limits and unresolved coverage. The hosted preview includes the wheel, screenshots and an offline report.
+The campaign includes a changing robots policy across 3,000 numbered routes, server-side request logs, a two-fix browser replay, synthetic daily exposure data and ten semantic mutations. See [methods](docs/methods.md) for the oracle, limits and unresolved coverage. The hosted preview includes the wheel, screenshots and an offline report.
 
 ![Architecture](docs/diagrams/01-overview.svg)
 
