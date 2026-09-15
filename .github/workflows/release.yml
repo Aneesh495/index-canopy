@@ -42,6 +42,7 @@ jobs:
           cd "$RUNNER_TEMP"
           fresh/bin/canopy verify "$GITHUB_WORKSPACE/dist/evidence.json" --revision "$GITHUB_SHA"
       - run: python3 scripts/manifest.py write dist
+      - run: uv run --locked python scripts/verify_release.py dist "$GITHUB_SHA"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: preview
