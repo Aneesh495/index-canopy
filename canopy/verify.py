@@ -46,6 +46,9 @@ def validate_trace(raw):
             "request-budget",
         )
         require(not any(url.startswith(p) for p in raw["exclusions"]), "excluded-request")
+        prefixes = raw.get("inclusions", [])
+        if prefixes and not (event["kind"] == "robots" and url == site + "/robots.txt"):
+            require(any(url.startswith(p) for p in prefixes), "path-scope")
         robots = raw["robots"][site]
         require([r["line"] for r in robots["rules"]] == robots["lines"], "rule-provenance")
         if event["kind"] == "robots":

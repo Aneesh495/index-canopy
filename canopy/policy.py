@@ -35,6 +35,16 @@ class Policy:
     max_render: int = 20
     max_depth: int = 8
     exclude: tuple[str, ...] = ()
+    include: tuple[str, ...] = ()
+
+    def admitted(self, url, kind):
+        if any(url.startswith(prefix) for prefix in self.exclude):
+            return "excluded"
+        if self.include and not any(url.startswith(prefix) for prefix in self.include):
+            if kind == "robots" and url == origin(url) + "/robots.txt":
+                return None
+            return "path-scope"
+        return None
 
     @classmethod
     def parse(cls, data):
@@ -55,6 +65,18 @@ class Policy:
             if any(urlsplit(v).path != "/" or urlsplit(v).query for v in fields["origins"]):
                 raise AuditError("invalid-scope")
             fields["origins"] = tuple(map(origin, fields["origins"]))
+            included = fields.get("include", [])
+            if not isinstance(included, list) or len(included) > 128:
+                raise AuditError("invalid-inclusion")
+            fields["include"] = tuple(normalize(item) for item in included)
+            if any(
+                origin(item) not in fields["origins"]
+                or "?" in item
+                or not item.endswith("/")
+                or "%" in item
+                for item in fields["include"]
+            ):
+                raise AuditError("invalid-inclusion")
             excluded = fields.get("exclude", [])
             if not isinstance(excluded, list) or len(excluded) > 128:
                 raise AuditError("invalid-exclusion")
@@ -77,6 +99,8 @@ class Policy:
             or policy.requests * len(policy.origins) > 12000
         ):
             raise AuditError("aggregate-limit")
+        if any(policy.admitted(seed, "page") for seed in policy.seeds):
+            raise AuditError("seed-outside-scope")
         if not policy.start <= now() < policy.end:
             raise AuditError("outside-window")
         limits = {
