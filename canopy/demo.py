@@ -3,7 +3,7 @@
 from .audit import audit
 from .change import replay, predict
 from .site import site, routes, VERSIONS, config
-from .urls import target
+from .urls import target, digest
 from .errors import AuditError
 
 
@@ -18,6 +18,10 @@ def demo():
         for index, metadata in enumerate(VERSIONS):
             table.clear()
             table.update(routes(base, metadata))
+            deployment_inputs = {
+                p: {"kind": kind, "hash": digest(body.encode())}
+                for p, (kind, body) in table.items()
+            }
             requests.clear()
             record = audit(policy)
             observed = [
@@ -29,6 +33,7 @@ def demo():
                 {
                     "deployment": "v" + str(index),
                     "metadata": metadata,
+                    "deployment_inputs": deployment_inputs,
                     "server_log": list(requests),
                     "audit": record,
                 }

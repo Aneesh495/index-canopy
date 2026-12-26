@@ -182,6 +182,25 @@ def verify_demo(data):
         require(
             {target(url) for url in verify_audit(audit)} == expected[number], "fixture-eligibility"
         )
+        if "deployment_inputs" in item:
+            from .site import routes, VERSIONS
+            from .urls import digest
+
+            reference = routes(raw["origins"][0], VERSIONS[number])
+            inputs = {
+                p: {"kind": kind, "hash": digest(body.encode())}
+                for p, (kind, body) in reference.items()
+            }
+            require(
+                item["deployment_inputs"] == inputs and item["metadata"] == VERSIONS[number],
+                "deployment-input",
+            )
+            for path, (kind, body) in reference.items():
+                page = raw["pages"].get(raw["origins"][0] + path)
+                if page and kind == "text/html":
+                    require(page["static"]["dom_hash"] == inputs[path]["hash"], "fixture-html")
+                if page and kind == "redirect":
+                    require(page["redirect"] == raw["origins"][0] + body, "fixture-redirect")
         sent = [target(t["url"]) for t in raw["trace"] if t["action"] == "sent"]
         require(sent == item["server_log"] and "/hidden" not in sent, "server-log")
         require(
