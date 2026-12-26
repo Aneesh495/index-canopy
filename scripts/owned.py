@@ -47,11 +47,45 @@ def verify_voxel(record):
     }
 
 
+def verify_portfolio(record):
+    base = "https://aneeshkrishna.dev/"
+    internal = {
+        base + "writing/" + path
+        for path in ("", "caissa/", "cathode/", "cinder/", "planck/", "splice/", "stratum/")
+    }
+    require(verify_audit(record) == internal | {base}, "portfolio-eligibility")
+    raw = record["snapshot"]
+    require(raw["seeds"] == [base] and raw["inclusions"] == [base], "portfolio-scope")
+    require(all(url.startswith(base) for url in raw["pages"]), "portfolio-origin")
+    home = raw["pages"][base]
+    require("link" not in home["static"]["edges"], "portfolio-static")
+    links = home["rendered"]["edges"]["link"]
+    require(set(url for url in links if url.startswith(base)) == internal, "portfolio-render")
+    require(all("rendered" in page for page in raw["pages"].values()), "portfolio-incomplete")
+    require(
+        any(e.get("reason") == "cross-origin-resource" for e in raw["trace"]), "portfolio-policy"
+    )
+    require(
+        all(e["url"].startswith(base) for e in raw["trace"] if e["action"] == "sent"),
+        "portfolio-outside-origin",
+    )
+    require(raw["budget"][base[:-1]]["requests"] == 50, "portfolio-count")
+    return {
+        "repository": "Aneesh495/portfolio",
+        "capture_source": "4227c59c593cc1bd4c8fa2eab45aaca1dba8be9c",
+        "capture_hash": fingerprint(record),
+        "audit": record,
+    }
+
+
 def stage(directory):
     record = read("evidence/voxel.json")
     proof = verify_voxel(record)
     save(directory / "owned-site.json", proof)
     dashboard(directory / "owned-site.html", record)
+    record = read("evidence/portfolio.json")
+    save(directory / "portfolio.json", verify_portfolio(record))
+    dashboard(directory / "portfolio.html", record)
 
 
 if __name__ == "__main__":
