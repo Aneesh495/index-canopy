@@ -35,6 +35,10 @@ def main():
         "exposure.png",
         "RELEASE.md",
         "changes.json",
+        "portfolio.json",
+        "portfolio.html",
+        "owned-site.json",
+        "owned-site.html",
     }
     if (
         not required <= names

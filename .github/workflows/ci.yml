@@ -18,6 +18,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked playwright install --with-deps --only-shell chromium
       - run: make test
+      - run: uv run --locked python scripts/owned.py runs/owned
       - name: Exercise the deployment gate against the owned loopback site
         run: |
           make demo

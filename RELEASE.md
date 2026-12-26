@@ -6,12 +6,14 @@ This preview uses a loopback site and a synthetic Search Console response. The c
 
 ## Open gates
 
-Live Search Console permission and data access need an authorized property. External site validation needs an explicit target. Browser replay covers captured HTML and a limited set of scripts. No live search indexing or ranking results are claimed. The requested flagship production and history targets remain open.
+Live Search Console permission and data access need an authorized property. Browser replay covers captured HTML, same-origin scripts and stylesheets. The requested flagship production size remains open. The lab graph cannot determine live indexing or ranking.
 
 ## Files
 
 - `report.html` opens offline. The Exposure tab contains synthetic data.
 - `evidence.json` holds both policy runs, the three deployments and the independent checks.
 - `changes.json` lists simulated edits and measured deltas.
+- `owned-site.json` and `owned-site.html` include the real Voxel Pages audit and its deployed source hashes.
+- `portfolio.json` and `portfolio.html` include a live capture of the eight portfolio routes. The homepage exposed seven internal links after rendering. The capture used 50 HTTP requests and 33 conditional cache hits. External assets remained blocked.
 - PNG files show the dashboard at desktop and mobile widths.
 - `SHA256SUMS` covers every attached file except itself.
