@@ -20,6 +20,8 @@ def sitemap_patch(record, source, content, remove):
     trace = maps[0]["trace"]
     if digest(content) != snapshot["trace"][trace]["sha256"]:
         raise AuditError("stale-input")
+    if content.startswith(b"\x1f\x8b"):
+        raise AuditError("compressed-patch")
     index, entries, errors = parse(content, source)
     if index or errors or any(public(url) != url for url, _ in entries):
         raise AuditError("unsafe-sitemap")
