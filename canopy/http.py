@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from http.client import HTTPConnection, HTTPSConnection, HTTPException
 from urllib.parse import urlsplit
+import ssl
+import truststore
 from .errors import AuditError
 from .robots import AGENT
 from .urls import target
@@ -25,11 +27,18 @@ class Response:
         return result
 
 
+def tls_context():
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+
 def fetch(url, timeout, limit, conditional):
     parts = urlsplit(url)
-    connection = (HTTPSConnection if parts.scheme == "https" else HTTPConnection)(
-        parts.hostname, parts.port, timeout=timeout
-    )
+    if parts.scheme == "https":
+        connection = HTTPSConnection(
+            parts.hostname, parts.port, timeout=timeout, context=tls_context()
+        )
+    else:
+        connection = HTTPConnection(parts.hostname, parts.port, timeout=timeout)
     try:
         connection.request(
             "GET",
@@ -50,6 +59,8 @@ def fetch(url, timeout, limit, conditional):
             raise AuditError("encoded-body")
         body = result.read(limit)
         return Response(result.status, headers, body)
+    except ssl.SSLCertVerificationError as exc:
+        raise AuditError("tls-verification") from exc
     except (OSError, HTTPException, ValueError) as exc:
         raise AuditError("network") from exc
     finally:
