@@ -151,6 +151,8 @@ def extract(body, url, headers):
         ).split()
     )
     return {
+        "elements": int(tree.xpath("count(//*)")),
+        "headings": int(tree.xpath("count(//h1|//h2|//h3|//h4|//h5|//h6)")),
         "edges": {key: sorted(values) for key, values in edges.items()},
         "scripts": sorted(scripts),
         "styles": sorted(styles),
