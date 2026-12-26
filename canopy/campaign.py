@@ -204,7 +204,18 @@ def negative_controls(demo):
     from .verify import verify_audit
 
     controls = {}
-    for mutation in ("suggestion", "denial", "coverage", "body", "meter", "timestamp"):
+    for mutation in (
+        "suggestion",
+        "denial",
+        "coverage",
+        "body",
+        "meter",
+        "timestamp",
+        "render-diff",
+        "query-leak",
+        "unknown-directive",
+        "out-of-scope",
+    ):
         bad = deepcopy(demo["versions"][0]["audit"])
         raw, report = bad["snapshot"], bad["report"]
         if mutation == "suggestion":
@@ -218,6 +229,16 @@ def negative_controls(demo):
             raw["pages"][raw["seeds"][0]]["static"]["dom_hash"] = "0" * 64
         elif mutation == "meter":
             raw["budget"][raw["origins"][0]]["requests"] -= 1
+        elif mutation == "render-diff":
+            raw["pages"][raw["seeds"][0]]["dom_diff"]["changed_elements"] += 100
+        elif mutation == "query-leak":
+            raw["pages"][raw["seeds"][0]]["static"]["edges"]["link"].append(
+                raw["seeds"][0] + "zz?secret=fixture"
+            )
+        elif mutation == "unknown-directive":
+            raw["pages"][raw["seeds"][0]]["static"]["meta"].append("noindex")
+        elif mutation == "out-of-scope":
+            raw["trace"][1]["url"] = "https://outside.invalid/sitemap.xml"
         else:
             raw["started"] = raw["finished"] = "2000-01-01T00:00:00+00:00"
         bad.update(snapshot_hash=fingerprint(raw), report_hash=fingerprint(report))
