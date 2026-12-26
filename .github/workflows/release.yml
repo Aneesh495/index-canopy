@@ -1,0 +1,67 @@
+name: Preview release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing preview tag at the dispatch commit
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - name: Require a preview tag at this exact commit
+        run: |
+          [[ "$TAG" =~ ^v0\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]]
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.12.17"
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv run --locked playwright install --with-deps --only-shell chromium
+      - run: make test
+      - run: make acceptance verify RUN=dist REVISION="$GITHUB_SHA"
+      - run: uv run --locked python scripts/release.py dist "$GITHUB_SHA"
+      - run: uv build --wheel --out-dir dist
+      - name: Verify the installed wheel outside the checkout
+        run: |
+          uv venv --python 3.14.2 "$RUNNER_TEMP/fresh"
+          uv pip install --python "$RUNNER_TEMP/fresh/bin/python" dist/*.whl
+          cd "$RUNNER_TEMP"
+          fresh/bin/canopy verify "$GITHUB_WORKSPACE/dist/evidence.json" --revision "$GITHUB_SHA"
+      - run: python3 scripts/manifest.py write dist
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: preview
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: preview
+          path: dist
+      - name: Check manifest and tag before publishing
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "$TAG" * --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --title "Index Canopy $TAG" --notes-file RELEASE.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
