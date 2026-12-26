@@ -78,6 +78,15 @@ def validate_trace(raw):
         if expected == 304:
             expected = 200
         require(page["status"] == expected, "page-status")
+        if "rendered" in page:
+            metrics = page["experience"]
+            require(metrics["final_url"] == url, "render-origin")
+            for script in metrics["resource_trace"]:
+                require(
+                    trace[script]["kind"] == "script"
+                    and trace[script]["url"] in page["static"]["scripts"],
+                    "script-provenance",
+                )
         if "static" in page:
             require(page["static"]["dom_hash"] == event["sha256"], "body-mismatch")
 
@@ -166,6 +175,20 @@ def verify_demo(data):
             ),
             "missing-denial",
         )
+        base = raw["origins"][0]
+        home = raw["pages"][base + "/"]
+        spa = raw["pages"][base + "/spa"]
+        require(
+            base + "/spa" not in home["static"]["edges"]["link"]
+            and base + "/spa" in home["rendered"]["edges"]["link"],
+            "hidden-client-route",
+        )
+        require(
+            "canonical" not in spa["static"]["edges"]
+            and spa["rendered"]["edges"]["canonical"] == [base + "/spa"],
+            "client-canonical",
+        )
+        require("noindex" in raw["pages"][base + "/retired"]["static"]["flags"], "missing-noindex")
         rules = {issue["rule"] for issue in audit["report"]["issues"]}
         needed = {
             "canonical-loop",
