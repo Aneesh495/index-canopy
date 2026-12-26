@@ -8,7 +8,11 @@ MANIFEST = "SHA256SUMS"
 
 
 def files(directory):
-    return sorted(p for p in directory.iterdir() if p.is_file() and p.name != MANIFEST)
+    return sorted(
+        p
+        for p in directory.iterdir()
+        if p.is_file() and p.name != MANIFEST and not p.name.startswith(".")
+    )
 
 
 def manifest(directory):
@@ -32,7 +36,11 @@ def main():
         "RELEASE.md",
         "changes.json",
     }
-    if not required <= names or len(list(directory.glob("*.whl"))) != 1:
+    if (
+        not required <= names
+        or len(names) != len(required) + 1
+        or len(list(directory.glob("*.whl"))) != 1
+    ):
         raise SystemExit("missing release assets")
     if mode == "write":
         with key.open("x") as file:
