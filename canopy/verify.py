@@ -33,7 +33,11 @@ def validate_trace(raw):
             if site in sites:
                 totals[site]["denied"] += 1
             else:
-                require(event["reason"] == "scope", "scope-mismatch")
+                cross_asset = (
+                    event["kind"] in ("script", "stylesheet")
+                    and event["reason"] == "cross-origin-resource"
+                )
+                require(event["reason"] == "scope" or cross_asset, "scope-mismatch")
             continue
         require(event["action"] == "sent" and site in sites, "unauthorized-request")
         require(
