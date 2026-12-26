@@ -21,7 +21,7 @@ def last_modified(headers):
 def export_view(view):
     return {
         **view,
-        "edges": {k: [public(v) for v in vs] for k, vs in view["edges"].items()},
+        "edges": {k: sorted(public(v) for v in vs) for k, vs in view["edges"].items()},
         "scripts": [public(v) for v in view["scripts"]],
         "styles": [public(v) for v in view["styles"]],
     }
