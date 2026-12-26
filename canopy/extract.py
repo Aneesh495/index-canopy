@@ -104,6 +104,7 @@ def extract(body, url, headers):
             errors.append("invalid-base")
     edges = defaultdict(set)
     scripts = set()
+    styles = set()
     elements = tree.xpath("//a[@href] | //link[@href] | //script[@src]")
     if len(elements) > MAX_EDGES:
         raise AuditError("edge-limit")
@@ -116,6 +117,8 @@ def extract(body, url, headers):
             continue
         if element.tag == "script":
             scripts.add(dest)
+        elif element.tag == "link" and "stylesheet" in rel:
+            styles.add(dest)
         elif element.tag == "a":
             edges["nofollow" if "nofollow" in rel else "link"].add(dest)
         for kind in rel & {"canonical", "prev", "next"}:
@@ -150,6 +153,7 @@ def extract(body, url, headers):
     return {
         "edges": {key: sorted(values) for key, values in edges.items()},
         "scripts": sorted(scripts),
+        "styles": sorted(styles),
         "meta": sorted(meta),
         "header": header,
         "flags": flags,

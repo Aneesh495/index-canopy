@@ -22,6 +22,7 @@ def export_view(view):
         **view,
         "edges": {k: [public(v) for v in vs] for k, vs in view["edges"].items()},
         "scripts": [public(v) for v in view["scripts"]],
+        "styles": [public(v) for v in view["styles"]],
     }
 
 
@@ -86,7 +87,7 @@ class Crawl:
                     page["render_error"] = exc.code
             else:
                 page["render_error"] = "renderer-unavailable"
-        for snapshot in (static, view):
+        for snapshot in (static,) if static is view else (static, view):
             self.edge_bytes += sum(
                 len(url) + 32 for urls in snapshot["edges"].values() for url in urls
             )
