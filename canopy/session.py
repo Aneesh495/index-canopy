@@ -19,6 +19,7 @@ class Session:
         self.trace_bytes = 0
         self.rules = {}
         self.robots = {}
+        self.paused = set()
 
     def _event(self, url, kind, **data):
         self.trace_bytes += len(url) + 300
@@ -35,6 +36,9 @@ class Session:
         site = origin(url)
         if site not in self.budget.meters:
             self.deny(url, kind, "scope")
+            return None
+        if site in self.paused:
+            self.deny(url, kind, "origin-paused")
             return None
         if reason := self.policy.admitted(url, kind):
             self.deny(url, kind, reason)
@@ -101,6 +105,9 @@ class Session:
             )
             if error:
                 return None
+            if status == 429 or (status == 503 and "retry-after" in result.headers):
+                self.paused.add(site)
+                return result
             if (
                 status in (502, 503, 504)
                 and attempt < self.policy.retries
@@ -138,6 +145,12 @@ class Session:
                 rules = Rules((), (), "*")
                 status = "absent"
             elif result.status == 200:
+                content_type = (
+                    result.headers.get("content-type", "text/plain").split(";")[0].lower()
+                )
+                if content_type != "text/plain":
+                    status = "invalid-robots-type"
+                    break
                 try:
                     rules = parse(result.body)
                     status = "loaded"
