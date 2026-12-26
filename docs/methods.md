@@ -16,7 +16,7 @@ The loopback site has a server-rendered homepage with a script that adds a link 
 | v1 | /bounce redirects to /leaf | /, /spa, /leaf |
 | v2 | /guide keeps only its self-canonical | /, /spa, /leaf, /guide |
 
-Each deployment uses a fresh crawl and browser context. The verifier compares the exact sets with this independent oracle. A response counts as changed if the status, redirect target or raw HTML hash changes on a URL observed in both runs. A removed URL is recorded separately. Browser timing and the ephemeral port can vary. The replay runs locally. A separate public or staging property requires authorization.
+Each deployment uses a fresh crawl and browser context. The verifier compares the exact sets with this independent oracle. A response counts as changed if the status, redirect target or raw HTML hash changes on a URL observed in both runs. A removed URL is recorded separately. Browser timing and the ephemeral port can vary. The replay runs locally. The [owned-site checks](owned-sites.md) cover two actual sites in separate captures.
 
 The graph tests use a fixed seed of 935 and sizes 1 through 24. A dense transition calculation checks link mass, closure checks reachability and vertex removal checks dominance. These are correctness tests on small graphs. They support no performance claim.
 
@@ -26,7 +26,7 @@ The fixture uses a simulated permission response and two observed days across a 
 
 ## G05. Failure cases
 
-Each negative control changes a record and recomputes its snapshot and report hashes. The verifier rejects an altered suggestion trace, a concealed denial, asserted index coverage, a mismatched HTML digest, a changed request total and an expired snapshot. The fixture server log is a second witness for the actual policy runs. A fully fabricated record could imitate internal consistency. The release manifest and trusted source revision provide an external anchor.
+Each negative control changes a record and recomputes its snapshot and report hashes. The verifier rejects an altered suggestion trace, a concealed denial, asserted index coverage, a mismatched HTML digest, a changed request total and an expired snapshot. Four additional controls alter the DOM difference, leak a query string, inject a contradictory directive and move a request out of scope. The fixture server log is a second witness for the actual policy runs. A fully fabricated record could imitate internal consistency. The release manifest and trusted source revision provide an external anchor.
 
 ## G06. Delivery
 

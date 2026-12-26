@@ -48,4 +48,4 @@ Aggregating sparse daily data with zeros would fabricate traffic. [Exposure](../
 
 ## 12. Verify evidence beyond file hashes
 
-A rewritten report can have a valid checksum. [Verification](../canopy/verify.py) rebuilds findings, checks response associations and computes reachability by fixed-point closure. [Campaign](../canopy/campaign.py) checks a separate truth table and injects six rehashed faults. The published manifest anchors the exact files. A local hash alone cannot prove who produced a capture.
+A rewritten report can have a valid checksum. [Verification](../canopy/verify.py) rebuilds findings, checks response associations and computes reachability by fixed-point closure. [Campaign](../canopy/campaign.py) checks a separate truth table and injects ten rehashed faults. The published manifest anchors the exact files. A local hash alone cannot prove who produced a capture.
