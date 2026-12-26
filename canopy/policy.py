@@ -37,7 +37,11 @@ class Policy:
 
     @classmethod
     def parse(cls, data):
-        if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
+        if (
+            not isinstance(data, dict)
+            or type(data.get("version")) is not int
+            or data["version"] != 1
+        ):
             raise AuditError("unsupported-config")
         try:
             fields = dict(data)
@@ -55,14 +59,21 @@ class Policy:
             policy = cls(**fields)
         except (TypeError, KeyError) as exc:
             raise AuditError("invalid-config") from exc
-        if (len(set(policy.origins)) != len(policy.origins) or
-                any(origin(url) not in policy.origins for url in policy.seeds)):
+        if len(set(policy.origins)) != len(policy.origins) or any(
+            origin(url) not in policy.origins for url in policy.seeds
+        ):
             raise AuditError("invalid-scope")
         if not policy.start <= now() < policy.end:
             raise AuditError("outside-window")
-        limits = {"requests": (1, 10000), "bytes_per_origin": (512000, 64_000_000),
-                  "duration": (1, 1800), "delay_ms": (0, 60000), "retries": (0, 3),
-                  "max_render": (1, 200), "max_depth": (0, 32)}
+        limits = {
+            "requests": (1, 10000),
+            "bytes_per_origin": (512000, 64_000_000),
+            "duration": (1, 1800),
+            "delay_ms": (0, 60000),
+            "retries": (0, 3),
+            "max_render": (1, 200),
+            "max_depth": (0, 32),
+        }
         for name, (low, high) in limits.items():
             value = getattr(policy, name)
             if type(value) is not int or not low <= value <= high:

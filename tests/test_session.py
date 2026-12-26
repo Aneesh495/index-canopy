@@ -9,14 +9,21 @@ SITE = "https://example.test"
 
 
 def config(**kwargs):
-    return {"version": 1, "origins": [SITE], "seeds": [SITE],
-            "start": (now() - timedelta(minutes=1)).isoformat(),
-            "end": (now() + timedelta(hours=1)).isoformat(), "delay_ms": 0, **kwargs}
+    return {
+        "version": 1,
+        "origins": [SITE],
+        "seeds": [SITE],
+        "start": (now() - timedelta(minutes=1)).isoformat(),
+        "end": (now() + timedelta(hours=1)).isoformat(),
+        "delay_ms": 0,
+        **kwargs,
+    }
 
 
 class SessionTests(unittest.TestCase):
     def test_revalidate_and_opt_out(self):
         calls = []
+
         def fetch(url, timeout, limit, headers):
             calls.append(url)
             if url.endswith("robots.txt"):

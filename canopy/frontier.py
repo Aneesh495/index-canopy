@@ -1,4 +1,5 @@
 """Round-robin origins, breadth-first within each origin, first observation wins."""
+
 from collections import deque
 from .urls import origin
 

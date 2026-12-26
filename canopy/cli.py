@@ -21,8 +21,15 @@ def main():
             session.load_rules(site)
         for url in policy.seeds:
             session.request(url, "page")
-        print(json.dumps({"trace": session.trace, "robots": session.robots,
-                          "budget": session.budget.report()}))
+        print(
+            json.dumps(
+                {
+                    "trace": session.trace,
+                    "robots": session.robots,
+                    "budget": session.budget.report(),
+                }
+            )
+        )
     except (AuditError, ValueError, OSError) as exc:
         print(json.dumps({"error": getattr(exc, "code", "invalid-input")}))
         return 2

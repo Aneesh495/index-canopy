@@ -1,4 +1,5 @@
 """Directed navigation and declaration graphs. Sitemap discovery is a separate layer."""
+
 from collections import defaultdict, deque
 from math import fsum
 
@@ -44,7 +45,7 @@ def cycles(graph):
         path = {}
         while node in graph and node not in seen:
             if node in path:
-                loops.append(sorted(list(path)[path[node]:]))
+                loops.append(sorted(list(path)[path[node] :]))
                 break
             path[node] = len(path)
             node = graph[node]
@@ -55,6 +56,7 @@ def cycles(graph):
 def clusters(pages):
     """Merge all declared canonical associations, retaining competing roots."""
     parents = {}
+
     def root(node):
         parents.setdefault(node, node)
         while parents[node] != node:

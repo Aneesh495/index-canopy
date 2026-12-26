@@ -17,7 +17,9 @@ class Browser(unittest.TestCase):
         response = Response(200, {"content-type": "text/html"}, html)
         session = Session(Policy.parse(config(render=True)))
         with Renderer() as browser:
-            view, metrics = browser.capture(session, SITE + "/", response, extract(html, SITE + "/", {}))
+            view, metrics = browser.capture(
+                session, SITE + "/", response, extract(html, SITE + "/", {})
+            )
         self.assertEqual(view["edges"]["link"], [SITE + "/lazy"])
         self.assertEqual(metrics["script_errors"], 1)
         self.assertGreater(metrics["blocked_resources"], 0)
