@@ -115,6 +115,12 @@ def validate_trace(raw):
         require(page["status"] == expected, "page-status")
         if "rendered" in page:
             metrics = page["experience"]
+            if "blocked_by_type" in metrics:
+                require(
+                    sum(metrics["blocked_by_type"].values()) == metrics["blocked_resources"]
+                    and all(type(n) is int and n > 0 for n in metrics["blocked_by_type"].values()),
+                    "resource-count",
+                )
             if "dom_diff" in page:
                 require(compare_dom(page) == page["dom_diff"], "dom-difference")
             require(metrics["final_url"] == url, "render-origin")

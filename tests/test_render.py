@@ -38,4 +38,5 @@ class Browser(unittest.TestCase):
         self.assertEqual(view["edges"]["link"], [SITE + "/lazy"])
         self.assertEqual(metrics["script_errors"], 1)
         self.assertGreater(metrics["blocked_resources"], 0)
+        self.assertEqual(metrics["blocked_by_type"]["fetch"], 1)
         self.assertEqual(session.trace, [])
