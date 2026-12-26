@@ -13,5 +13,10 @@ def audit(config, cache=None):
     else:
         raw = Crawl(policy, cache).run()
     report = evaluate(raw)
-    return {"version": 1, "snapshot": raw, "report": report,
-            "snapshot_hash": fingerprint(raw), "report_hash": fingerprint(report)}
+    return {
+        "version": 1,
+        "snapshot": raw,
+        "report": report,
+        "snapshot_hash": fingerprint(raw),
+        "report_hash": fingerprint(report),
+    }

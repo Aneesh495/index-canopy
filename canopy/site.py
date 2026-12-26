@@ -1,4 +1,5 @@
 """Owned loopback site with versioned, inspectable route metadata."""
+
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
@@ -27,23 +28,54 @@ def routes(site, version):
     urls = "".join(f"<url><loc>{site}{p}</loc><lastmod>2022-01-01</lastmod></url>" for p in PATHS)
     sitemap = f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return {
-        "/robots.txt": ("text/plain", f"User-agent: *\nDisallow: /hidden\nSitemap: {site}/sitemap.xml"),
+        "/robots.txt": (
+            "text/plain",
+            f"User-agent: *\nDisallow: /hidden\nSitemap: {site}/sitemap.xml",
+        ),
         "/sitemap.xml": ("application/xml", sitemap),
-        "/": ("text/html", document("Field notes", ["/guide", "/loop", "/retired", "/hidden"],
-                                      body='<script src="/nav.js"></script>')),
-        "/nav.js": ("text/javascript", """addEventListener("DOMContentLoaded", () => {
+        "/": (
+            "text/html",
+            document(
+                "Field notes",
+                ["/guide", "/loop", "/retired", "/hidden"],
+                body='<script src="/nav.js"></script>',
+            ),
+        ),
+        "/nav.js": (
+            "text/javascript",
+            """addEventListener("DOMContentLoaded", () => {
             document.querySelector('nav').insertAdjacentHTML('beforeend','<a href="/spa">Survey</a>');
-        })"""),
-        "/guide": ("text/html", document("Guide", ["/"], canonical(*version["guide"]),
-                             '<img src="/image"><script type="application/ld+json">{"@type":"Article"}</script>')),
-        "/wrong": ("text/html", document("Wrong destination", tags='<meta name="robots" content="noindex">')),
+        })""",
+        ),
+        "/guide": (
+            "text/html",
+            document(
+                "Guide",
+                ["/"],
+                canonical(*version["guide"]),
+                '<img src="/image"><script type="application/ld+json">{"@type":"Article"}</script>',
+            ),
+        ),
+        "/wrong": (
+            "text/html",
+            document("Wrong destination", tags='<meta name="robots" content="noindex">'),
+        ),
         "/leaf": ("text/html", document("Leaf", ["/"], '<link rel="next" href="/leaf">')),
-        "/spa": ("text/html", document("Survey", body="""<script>
+        "/spa": (
+            "text/html",
+            document(
+                "Survey",
+                body="""<script>
             document.head.insertAdjacentHTML("beforeend",'<link rel="canonical" href="/spa">');
             document.querySelector("main").append("Client route");
             throw Error("fixture");
-            </script>""")),
-        "/retired": ("text/html", document("Retired", tags='<meta name="robots" content="noindex">')),
+            </script>""",
+            ),
+        ),
+        "/retired": (
+            "text/html",
+            document("Retired", tags='<meta name="robots" content="noindex">'),
+        ),
         "/archive": ("text/html", document("Leaf")),
         "/cycle-a": ("text/html", document("Cycle A", tags=canonical("/cycle-b"))),
         "/cycle-b": ("text/html", document("Cycle B", tags=canonical("/cycle-a"))),
@@ -63,7 +95,11 @@ def site(build):
         def do_GET(self):
             requests.append(self.path)
             kind, body = table.get(self.path, ("missing", ""))
-            if kind == "redirect":
+            if kind == "retry":
+                table[self.path] = ("text/html", body)
+                self.send_response(503)
+                body = ""
+            elif kind == "redirect":
                 self.send_response(302)
                 self.send_header("Location", body)
                 body = ""
@@ -98,6 +134,13 @@ def site(build):
 
 
 def config(base, **options):
-    return {"version": 1, "origins": [base], "seeds": [base + "/"], "delay_ms": 0,
-            "start": (now() - timedelta(seconds=5)).isoformat(),
-            "end": (now() + timedelta(hours=1)).isoformat(), "render": True, **options}
+    return {
+        "version": 1,
+        "origins": [base],
+        "seeds": [base + "/"],
+        "delay_ms": 0,
+        "start": (now() - timedelta(seconds=5)).isoformat(),
+        "end": (now() + timedelta(hours=1)).isoformat(),
+        "render": True,
+        **options,
+    }

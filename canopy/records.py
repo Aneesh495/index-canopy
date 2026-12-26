@@ -1,4 +1,5 @@
 """Canonical serialization and atomic, no-clobber publication."""
+
 import json
 import os
 from pathlib import Path
@@ -10,8 +11,9 @@ MAX_RECORD = 96_000_000
 
 
 def encode(value):
-    return json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True,
-                      allow_nan=False).encode()
+    return json.dumps(
+        value, ensure_ascii=True, separators=(",", ":"), sort_keys=True, allow_nan=False
+    ).encode()
 
 
 def fingerprint(value):

@@ -1,4 +1,5 @@
 """Dry-run typed route edits on an immutable, verified snapshot."""
+
 from copy import deepcopy
 from .analysis import evaluate
 from .errors import AuditError
@@ -14,10 +15,15 @@ def compare(before, after):
         a, b = old.get(url), new.get(url)
         if a != b:
             rows[url] = {"before": a, "after": b}
-    return {"eligible_before": before["eligible"], "eligible_after": after["eligible"],
-            "reachable_before": before["reachable"], "reachable_after": after["reachable"],
-            "added": sorted(new.keys() - old.keys()), "removed": sorted(old.keys() - new.keys()),
-            "routes": rows}
+    return {
+        "eligible_before": before["eligible"],
+        "eligible_after": after["eligible"],
+        "reachable_before": before["reachable"],
+        "reachable_after": after["reachable"],
+        "added": sorted(new.keys() - old.keys()),
+        "removed": sorted(old.keys() - new.keys()),
+        "routes": rows,
+    }
 
 
 def predict(record, changes):
@@ -31,7 +37,13 @@ def predict(record, changes):
         if not isinstance(change, dict) or set(change) != {"url", "op", "value"}:
             raise AuditError("invalid-change")
         url, op, value = change["url"], change["op"], change["value"]
-        if url not in pages or op not in ("canonical", "link", "redirect", "noindex", "remove-sitemap"):
+        if url not in pages or op not in (
+            "canonical",
+            "link",
+            "redirect",
+            "noindex",
+            "remove-sitemap",
+        ):
             raise AuditError("invalid-change")
         if (url, op) in touched:
             raise AuditError("duplicate-change")
@@ -39,7 +51,11 @@ def predict(record, changes):
         page = pages[url]
         view = effective(page)
         if op in ("canonical", "link", "redirect"):
-            if not isinstance(value, str) or value not in pages or origin(value) not in snapshot["origins"]:
+            if (
+                not isinstance(value, str)
+                or value not in pages
+                or origin(value) not in snapshot["origins"]
+            ):
                 raise AuditError("unknown-target")
             if "?" in value or normalize(value) != value or public(value) != value:
                 raise AuditError("invalid-target")
@@ -50,7 +66,9 @@ def predict(record, changes):
             old = snapshot["locations"].pop(url)
         elif op == "noindex" and view and type(value) is bool:
             old = "noindex" in view["flags"]
-            if not value and ("noindex" in view["header"] or "none" in view["header"] + view["meta"]):
+            if not value and (
+                "noindex" in view["header"] or "none" in view["header"] + view["meta"]
+            ):
                 raise AuditError("conflicting-directive")
             for key in ("meta", "flags"):
                 flags = set(view[key])
@@ -62,8 +80,14 @@ def predict(record, changes):
             raise AuditError("inapplicable-change")
         patches.append({"op": op, "url": url, "old": old, "value": value, "trace": page["trace"]})
     report = evaluate(snapshot)
-    return {"version": 1, "kind": "simulation", "source": fingerprint(record), "patches": patches,
-            "delta": compare(record["report"], report), "report": report}
+    return {
+        "version": 1,
+        "kind": "simulation",
+        "source": fingerprint(record),
+        "patches": patches,
+        "delta": compare(record["report"], report),
+        "report": report,
+    }
 
 
 def replay(before, after):
@@ -71,10 +95,15 @@ def replay(before, after):
     if (a["origins"], a["seeds"], a["limits"]) != (b["origins"], b["seeds"], b["limits"]):
         raise AuditError("incompatible-replay")
     changes = compare(before["report"], after["report"])
+
     def state(page):
         return page.get("status"), page.get("redirect"), page.get("static", {}).get("dom_hash")
-    changes["changed_responses"] = sorted(u for u in a["pages"].keys() & b["pages"].keys()
-                                         if state(a["pages"][u]) != state(b["pages"][u]))
+
+    changes["changed_responses"] = sorted(
+        u
+        for u in a["pages"].keys() & b["pages"].keys()
+        if state(a["pages"][u]) != state(b["pages"][u])
+    )
     changes["before_hash"] = fingerprint(before)
     changes["after_hash"] = fingerprint(after)
     return changes
