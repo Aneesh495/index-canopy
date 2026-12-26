@@ -1,0 +1,18 @@
+digraph {
+  graph [rankdir=TB, bgcolor="#f6f7f2", pad=0.25, nodesep=0.38, ranksep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e1eee1", color="#467861", fontname="Helvetica", fontsize=13, fontcolor="#123f35", margin="0.2,0.12"];
+  edge [color="#41655a", arrowsize=0.72];
+  "Tagged source" -> "Locked install";
+  "Locked install" -> "Tests";
+  "Tests" -> "Capture";
+  "Capture" -> "Wheel";
+  "Wheel" -> "Clean install";
+  "Clean install" -> "Replay";
+  "Capture" -> "Screenshots";
+  "Screenshots" -> "SHA-256 list";
+  "Replay" -> "SHA-256 list";
+  "SHA-256 list" -> "Draft";
+  "Draft" -> "Published preview";
+  "Tests" -> "Failure";
+  "Failure" -> "Stop";
+}

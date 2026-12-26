@@ -1,0 +1,15 @@
+digraph {
+  graph [rankdir=TB, bgcolor="#f6f7f2", pad=0.25, nodesep=0.38, ranksep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e1eee1", color="#467861", fontname="Helvetica", fontsize=13, fontcolor="#123f35", margin="0.2,0.12"];
+  edge [color="#41655a", arrowsize=0.72];
+  "Operator grant" -> "Per-origin session";
+  "Per-origin session" -> "Crawl and sitemap";
+  "Crawl and sitemap" -> "Static and DOM";
+  "Static and DOM" -> "Route graph";
+  "Route graph" -> "Findings";
+  "Findings" -> "Offline report";
+  "Route graph" -> "Edit simulator";
+  "Edit simulator" -> "Deployment comparison";
+  "Crawl and sitemap" -> "Evidence verifier";
+  "Deployment comparison" -> "Evidence verifier";
+}
