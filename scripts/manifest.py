@@ -39,6 +39,8 @@ def main():
         "portfolio.html",
         "owned-site.json",
         "owned-site.html",
+        "owned-site.png",
+        "portfolio.png",
     }
     if (
         not required <= names
