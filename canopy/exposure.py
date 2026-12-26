@@ -104,11 +104,32 @@ def observe(rows, start, end, deployments, source):
     return {
         "version": 1,
         "source": source,
+        "deployments": deployments,
         "start": start,
         "end": end,
         "days": series,
         "seasonality": seasonal(series),
     }
+
+
+def verify_exposure(record):
+    if record.get("version") != 1 or record.get("source") not in (
+        "search-console",
+        "operator-import",
+        "synthetic",
+    ):
+        raise AuditError("exposure-schema")
+    rows = [
+        {"keys": [row["date"]], **{key: row[key] for key in METRICS}}
+        for row in record["days"]
+        if row["observed"]
+    ]
+    reference = observe(
+        rows, record["start"], record["end"], record["deployments"], record["source"]
+    )
+    if record != reference:
+        raise AuditError("exposure-mismatch")
+    return record
 
 
 def seasonal(series):
