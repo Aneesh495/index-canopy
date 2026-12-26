@@ -14,6 +14,25 @@ class Sitemap(unittest.TestCase):
         self.assertEqual(entries, [("https://x.test/a?a=1&b=2", "2024-01-01")])
         self.assertEqual([p["code"] for p in problems], ["invalid-lastmod", "sitemap-origin"])
 
+    def test_metadata_validation(self):
+        items = (
+            "<priority>2</priority>",
+            "<changefreq>soon</changefreq>",
+            "<lastmod>2024-05-01T00:00</lastmod>",
+            "<lastmod>2024-05-01T00:00:00Z</lastmod>",
+        )
+        xml = (
+            f'<urlset xmlns="{NS[1:-1]}">'
+            + "".join("<url><loc>https://x.test/a</loc>" + item + "</url>" for item in items)
+            + "</urlset>"
+        )
+        _, entries, errors = parse(xml.encode(), "https://x.test/map")
+        self.assertEqual(
+            [item["code"] for item in errors],
+            ["invalid-priority", "invalid-changefreq", "invalid-lastmod"],
+        )
+        self.assertEqual(len(entries), 1)
+
     def test_compressed_map(self):
         import gzip
 
