@@ -35,7 +35,8 @@ jobs:
       - name: Verify the installed wheel outside the checkout
         run: |
           uv venv --python 3.14.2 "$RUNNER_TEMP/fresh"
-          uv pip install --python "$RUNNER_TEMP/fresh/bin/python" dist/*.whl
+          uv export --locked --no-dev --no-emit-project --no-hashes --format requirements-txt > "$RUNNER_TEMP/runtime.txt"
+          uv pip install --python "$RUNNER_TEMP/fresh/bin/python" -r "$RUNNER_TEMP/runtime.txt" dist/*.whl
           cd "$RUNNER_TEMP"
           fresh/bin/canopy verify "$GITHUB_WORKSPACE/dist/evidence.json" --revision "$GITHUB_SHA"
       - run: python3 scripts/manifest.py write dist
