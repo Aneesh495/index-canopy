@@ -24,6 +24,7 @@ Use the [release files](https://github.com/Aneesh495/index-canopy/releases) in a
 uv run --locked canopy verify /path/to/owned-site.json
 uv run --locked canopy verify /path/to/portfolio.json
 uv run --locked python scripts/owned.py runs/rechecked-sites
+uv run --locked python scripts/verify_release.py /path/to/downloaded-assets "$(git rev-parse HEAD)"
 ```
 
-The first two commands check the downloaded records. The last command checks the source-controlled inputs against the frozen expected values and produces new offline reports. To repeat the HTTP observations, use a fresh authorization window and the [operator guide](operator.md). Website updates can change the result.
+The first two commands check the downloaded records. The third checks the source-controlled inputs against the frozen expected values and produces new offline reports. The last checks the full manifest, campaign, change list and three dashboards. To repeat the HTTP observations, use a fresh authorization window and the [operator guide](operator.md). Website updates can change the result.
