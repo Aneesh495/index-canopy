@@ -46,7 +46,7 @@ def interval(start, end):
     try:
         first, last = date.fromisoformat(start), date.fromisoformat(end)
     except ValueError as exc:
-        raise AuditError("invalid-interval")
+        raise AuditError("invalid-interval") from exc
     if first.isoformat() != start or last.isoformat() != end or not 0 <= (last - first).days <= 540:
         raise AuditError("invalid-interval")
     return first, last
@@ -71,12 +71,9 @@ def observe(rows, start, end, deployments, source):
         ):
             raise AuditError("invalid-observation")
         key = row["keys"][0]
-        if (
-            not isinstance(key, str)
-            or key in daily
-            or not start <= key <= end
-            or date.fromisoformat(key).isoformat() != key
-        ):
+        if not isinstance(key, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", key):
+            raise AuditError("invalid-observation")
+        if key in daily or not start <= key <= end or date.fromisoformat(key).isoformat() != key:
             raise AuditError("invalid-observation")
         values = {name: row.get(name) for name in METRICS}
         for name, value in values.items():
