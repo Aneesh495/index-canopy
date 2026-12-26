@@ -11,7 +11,7 @@ from .dashboard import dashboard
 from .demo import demo
 from .errors import AuditError
 from .exposure import observe, query, verify_exposure
-from .records import read, save
+from .records import read, save, fingerprint
 from .preview import sitemap_patch
 from .verify import verify_audit, verify_demo, require
 
@@ -63,9 +63,14 @@ def arguments():
 
 def load_record(path, max_age=None, revision=None):
     record = read(path)
+    if "capture_hash" in record:
+        require(fingerprint(record["audit"]) == record["capture_hash"], "capture-mismatch")
+        record = record["audit"]
     if "workload" in record:
         verify_campaign(record, revision)
         record = record["demo"]
+    elif revision:
+        raise AuditError("revision-unavailable")
     if record.get("kind") == "fixture":
         verify_demo(record)
         for item in record["versions"]:
@@ -82,6 +87,8 @@ def execute(args):
     if action == "verify":
         candidate = read(args.input)
         if "days" in candidate:
+            if args.max_age or args.revision:
+                raise AuditError("audit-options-required")
             verify_exposure(candidate)
         else:
             load_record(args.input, args.max_age, args.revision)
