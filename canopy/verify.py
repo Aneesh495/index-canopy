@@ -230,6 +230,12 @@ def verify_demo(data):
             measured = replay(before, audit)
             require(transition["observed"] == measured, "replay-mismatch")
             require(
+                {target(u) for u in measured["eligibility_gains"]}
+                == expected[number] - expected[number - 1]
+                and not measured["eligibility_losses"],
+                "eligibility-churn",
+            )
+            require(
                 list(map(target, measured["changed_responses"]))
                 == [["/bounce"], ["/guide"]][number - 1],
                 "changed-responses",

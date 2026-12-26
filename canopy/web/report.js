@@ -190,6 +190,9 @@ function changes() {
       el("p", "Eligible routes "+observed.eligible_before+" → "+observed.eligible_after+
         " · Predicted "+predicted.delta.eligible_after, "good"),
       el("p", "Changed responses "+observed.changed_responses.map(format).join(", ")),
+      el("p", "Newly eligible "+(observed.eligibility_gains?.map(format).join(", ") || "none")+
+        " · Lost "+(observed.eligibility_losses?.map(format).join(", ") || "none")),
+      el("p", "Changed rendered DOM "+(observed.changed_dom?.map(format).join(", ") || "none")),
       el("p", "Discovered "+(observed.added.map(format).join(", ") || "none")+
         " · Removed "+(observed.removed.map(format).join(", ") || "none")));
     box.append(append(el("div",undefined,"change"),before,after));
