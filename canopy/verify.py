@@ -45,7 +45,9 @@ def validate_trace(raw):
             0 <= event["size"] <= 1048577 and 0 <= event["attempt"] <= raw["limits"]["retries"],
             "request-budget",
         )
+        require(not any(url.startswith(p) for p in raw["exclusions"]), "excluded-request")
         robots = raw["robots"][site]
+        require([r["line"] for r in robots["rules"]] == robots["lines"], "rule-provenance")
         if event["kind"] == "robots":
             require(number in robots["trace"], "untracked-robots")
         else:
@@ -69,6 +71,7 @@ def validate_trace(raw):
             "budget-exceeded",
         )
     for url, page in raw["pages"].items():
+        require(origin(url) in sites, "page-scope")
         event = trace[page["trace"]]
         require(event["kind"] == "page" and event["url"] == url, "page-provenance")
         expected = None if event["action"] == "denied" or event.get("error") else event["status"]

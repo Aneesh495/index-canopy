@@ -34,6 +34,7 @@ class Policy:
     render: bool = False
     max_render: int = 20
     max_depth: int = 8
+    exclude: tuple[str, ...] = ()
 
     @classmethod
     def parse(cls, data):
@@ -54,6 +55,14 @@ class Policy:
             if any(urlsplit(v).path != "/" or urlsplit(v).query for v in fields["origins"]):
                 raise AuditError("invalid-scope")
             fields["origins"] = tuple(map(origin, fields["origins"]))
+            excluded = fields.get("exclude", [])
+            if not isinstance(excluded, list) or len(excluded) > 128:
+                raise AuditError("invalid-exclusion")
+            fields["exclude"] = tuple(normalize(item) for item in excluded)
+            if any(
+                origin(item) not in fields["origins"] or "?" in item for item in fields["exclude"]
+            ):
+                raise AuditError("invalid-exclusion")
             fields["start"] = timestamp(fields["start"])
             fields["end"] = timestamp(fields["end"])
             policy = cls(**fields)
@@ -63,6 +72,11 @@ class Policy:
             origin(url) not in policy.origins for url in policy.seeds
         ):
             raise AuditError("invalid-scope")
+        if (
+            policy.bytes_per_origin * len(policy.origins) > 128_000_000
+            or policy.requests * len(policy.origins) > 12000
+        ):
+            raise AuditError("aggregate-limit")
         if not policy.start <= now() < policy.end:
             raise AuditError("outside-window")
         limits = {

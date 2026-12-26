@@ -16,10 +16,14 @@ class Session:
         self.transport = transport
         self.cache = cache if cache is not None else {}
         self.trace = []
+        self.trace_bytes = 0
         self.rules = {}
         self.robots = {}
 
     def _event(self, url, kind, **data):
+        self.trace_bytes += len(url) + 300
+        if self.trace_bytes > 20_000_000:
+            raise AuditError("trace-limit")
         self.trace.append({"id": len(self.trace), "url": public(url), "kind": kind, **data})
 
     def deny(self, url, kind, reason, line=0):
@@ -31,6 +35,9 @@ class Session:
         site = origin(url)
         if site not in self.budget.meters:
             self.deny(url, kind, "scope")
+            return None
+        if any(url.startswith(prefix) for prefix in self.policy.exclude):
+            self.deny(url, kind, "excluded")
             return None
         if kind != "robots":
             allowed, line = self.rules[site].decide(url)
@@ -143,4 +150,8 @@ class Session:
             "group": rules.agent,
             "trace": list(range(start, len(self.trace))),
             "lines": [r.line for r in rules.entries],
+            "rules": [
+                {"line": r.line, "allow": r.allow, "pattern_hash": digest(r.pattern.encode())}
+                for r in rules.entries
+            ],
         }
