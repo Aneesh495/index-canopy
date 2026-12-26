@@ -53,6 +53,45 @@ def cycles(graph):
     return sorted(loops)
 
 
+def canonical_cycles(pages):
+    """Iterative Kosaraju pass so a second declaration cannot conceal a cycle."""
+    forward = {
+        u: [v for v in edges(page, "canonical") if v in pages and v != u]
+        for u, page in pages.items()
+    }
+    reverse = defaultdict(list)
+    for u, targets in forward.items():
+        for v in targets:
+            reverse[v].append(u)
+    order, seen = [], set()
+    for node in forward:
+        stack = [(node, False)]
+        while stack:
+            u, done = stack.pop()
+            if done:
+                order.append(u)
+            elif u not in seen:
+                seen.add(u)
+                stack.append((u, True))
+                stack.extend((v, False) for v in forward[u])
+    seen.clear()
+    components = []
+    for node in reversed(order):
+        if node in seen:
+            continue
+        component = []
+        stack = [node]
+        while stack:
+            u = stack.pop()
+            if u not in seen:
+                seen.add(u)
+                component.append(u)
+                stack.extend(reverse[u])
+        if len(component) > 1:
+            components.append(sorted(component))
+    return sorted(components)
+
+
 def clusters(pages):
     """Merge all declared canonical associations, retaining competing roots."""
     parents = {}

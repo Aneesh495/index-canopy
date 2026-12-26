@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from .graph import (
     clusters,
+    canonical_cycles,
     cycles,
     distribution,
     dominance,
@@ -150,19 +151,11 @@ def evaluate(snapshot):
             issue("accessibility", [url])
         if view.get("errors"):
             issue("schema", [url])
-    for kind, mapping in (
-        ("redirect-loop", {u: p["redirect"] for u, p in pages.items() if p.get("redirect")}),
-        (
-            "canonical-loop",
-            {
-                u: edges(p, "canonical")[0]
-                for u, p in pages.items()
-                if len(edges(p, "canonical")) == 1 and edges(p, "canonical")[0] != u
-            },
-        ),
-    ):
-        for group in cycles(mapping):
-            issue(kind, group)
+    redirects = {u: p["redirect"] for u, p in pages.items() if p.get("redirect")}
+    for group in cycles(redirects):
+        issue("redirect-loop", group)
+    for group in canonical_cycles(pages):
+        issue("canonical-loop", group)
     for members in duplicates.values():
         if (
             len(members) > 1
