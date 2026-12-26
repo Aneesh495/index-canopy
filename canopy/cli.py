@@ -12,6 +12,7 @@ from .demo import demo
 from .errors import AuditError
 from .exposure import observe, query
 from .records import read, save
+from .preview import sitemap_patch
 from .verify import verify_audit, verify_demo, require
 
 
@@ -22,6 +23,7 @@ def arguments():
         "audit",
         "demo",
         "simulate",
+        "sitemap-patch",
         "compare",
         "verify",
         "report",
@@ -32,7 +34,7 @@ def arguments():
         command = commands.add_parser(name)
         if name in ("audit", "console", "import"):
             command.add_argument("--authorized", action="store_true", required=True)
-        if name in ("audit", "verify", "report", "simulate", "compare", "import"):
+        if name in ("audit", "verify", "report", "simulate", "compare", "import", "sitemap-patch"):
             command.add_argument("input", type=Path)
         if name != "verify":
             command.add_argument("--out", type=Path, required=True)
@@ -40,6 +42,10 @@ def arguments():
             command.add_argument("--revision")
         if name == "verify":
             command.add_argument("--max-age", type=int)
+        if name == "sitemap-patch":
+            command.add_argument("source")
+            command.add_argument("xml", type=Path)
+            command.add_argument("remove", nargs="+")
         if name == "simulate":
             command.add_argument("changes", type=Path)
         if name == "compare":
@@ -89,6 +95,12 @@ def execute(args):
         exposure = read(args.exposure) if args.exposure else None
         dashboard(args.out, data, exposure)
         return {"report": str(args.out)}
+    elif action == "sitemap-patch":
+        if args.xml.stat().st_size > 1_048_576:
+            raise AuditError("body-limit")
+        data = sitemap_patch(
+            load_record(args.input, 7), args.source, args.xml.read_bytes(), args.remove
+        )
     elif action == "simulate":
         data = predict(load_record(args.input, 7), read(args.changes))
     elif action == "compare":
