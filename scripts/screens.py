@@ -51,4 +51,9 @@ def capture(directory):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
+        print("Usage: screens.py DIRECTORY")
+        raise SystemExit(0)
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        raise SystemExit("Usage: screens.py DIRECTORY")
     capture(Path(sys.argv[1]))
