@@ -22,6 +22,11 @@ def manifest(directory):
 
 
 def main():
+    if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
+        print("Usage: manifest.py write|verify DIRECTORY")
+        return
+    if len(sys.argv) != 3 or sys.argv[1] in ("-h", "--help") or sys.argv[1].startswith("-"):
+        raise SystemExit("Usage: manifest.py write|verify DIRECTORY")
     mode, directory = sys.argv[1:]
     directory = Path(directory)
     key = directory / MANIFEST
