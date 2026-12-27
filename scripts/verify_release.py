@@ -32,4 +32,9 @@ def verify(directory, revision):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
+        print("Usage: verify_release.py DIRECTORY REVISION")
+        raise SystemExit(0)
+    if len(sys.argv) != 3 or sys.argv[1].startswith("-"):
+        raise SystemExit("Usage: verify_release.py DIRECTORY REVISION")
     verify(Path(sys.argv[1]), sys.argv[2])
